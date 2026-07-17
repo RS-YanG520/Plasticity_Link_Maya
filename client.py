@@ -321,9 +321,8 @@ class PlasticityClient:
             message += struct.pack("<{}I".format(index_count), *indices)
             message += struct.pack("<{}I".format(face_count), *sizes)
 
-        # DEBUG: hex dump first 80 bytes for protocol comparison
-        hex_preview = message[:80].hex()
-        self._report("put_some: {}B, hex[0:80]={}".format(len(message), hex_preview))
+        # DEBUG: full hex dump for protocol comparison
+        self._report("put_some: {}B, hex={}".format(len(message), message.hex()))
         await self.websocket.send(message)
 
     # ------------------------------------------------------------------

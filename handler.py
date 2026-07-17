@@ -907,6 +907,9 @@ class SceneHandler:
         }
         print("[Plasticity Link] Export mesh '{}': {} verts, {} faces, {} indices".format(
             obj, len(positions) // 3, num_polygons, len(indices)))
+        print("[Plasticity Link]   positions[0:9]={}, indices[0:12]={}, sizes={}".format(
+            [round(p, 4) for p in positions[:9]],
+            indices[:12], sizes))
         return result
 
     # ------------------------------------------------------------------
