@@ -3,7 +3,7 @@ Plasticity Link Maya — Qt-based Dockable UI.
 
 使用 PySide2 的标签页式可停靠面板：
 - 主要: 连接 / 实时同步 / 刷新 / 发送到 Plasticity
-- 重网格: 重网格参数 / 预设
+- 重构网格: 重构网格参数 / 预设
 - 实用工具: 选择 / 边标记 / 着色
 - UV 工具: UV 操作 / 棋盘格纹理
 - 网格工具: 合并 / 分离 / 镜像 / 合并非重叠 / 导入导出
@@ -362,7 +362,7 @@ class MainTab(QtWidgets.QWidget):
 
 
 # ------------------------------------------------------------------
-# Refacet Tab — 重网格参数
+# Refacet Tab — 重构网格参数
 # ------------------------------------------------------------------
 class RefacetTab(QtWidgets.QWidget):
     def __init__(self, parent=None):
@@ -471,7 +471,7 @@ class RefacetTab(QtWidgets.QWidget):
         actions = CollapsibleSection("操作")
         actions_layout = QtWidgets.QVBoxLayout()
 
-        self._refacet_btn = QtWidgets.QPushButton("重网格选中对象")
+        self._refacet_btn = QtWidgets.QPushButton("重构网格选中对象")
         self._refacet_btn.clicked.connect(self._on_refacet)
         actions_layout.addWidget(self._refacet_btn)
 
@@ -920,7 +920,7 @@ class PlasticityLinkWidget(QtWidgets.QWidget):
         self._prefs_tab = PreferencesTab()
 
         self._tabs.addTab(self._main_tab, "主要")
-        self._tabs.addTab(self._refacet_tab, "重网格")
+        self._tabs.addTab(self._refacet_tab, "重构网格")
         self._tabs.addTab(self._utilities_tab, "实用工具")
         self._tabs.addTab(self._uv_tools_tab, "UV 工具")
         self._tabs.addTab(self._mesh_tools_tab, "网格工具")
