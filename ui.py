@@ -506,17 +506,24 @@ class RefacetTab(QtWidgets.QWidget):
                 self._live_job_id = None
 
     def _live_tick(self):
-        if not self._live_active:
-            return
-        self._live_counter += 1
-        if self._live_counter < 10:  # throttle: ~0.5 sec
-            return
-        self._live_counter = 0
-        current = self._get_params()
-        if current != self._live_last_params:
-            self._live_last_params = current
-            from . import operators
-            operators.refacet_selected(current)
+        try:
+            if not self._live_active:
+                return
+            self._live_counter += 1
+            if self._live_counter < 10:
+                return
+            self._live_counter = 0
+            current = self._get_params()
+            if current != self._live_last_params:
+                self._live_last_params = current
+                from . import operators
+                operators.refacet_selected(current)
+        except RuntimeError:
+            # Widget was destroyed — stop the timer
+            self._live_active = False
+            if self._live_job_id:
+                cmds.scriptJob(kill=self._live_job_id)
+                self._live_job_id = None
 
     def _on_density_changed(self, value):
         density = value / 100.0
