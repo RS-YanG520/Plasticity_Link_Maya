@@ -1008,6 +1008,17 @@ class SceneHandler:
         print("[Plasticity Link] Export mesh '{}': {} verts ({} split), {} faces, {} indices".format(
             obj, len(positions_ext) // 3, len(positions_ext) // 3 - len(positions) // 3,
             num_polygons, len(indices)))
+        # Debug: show first face's vertex positions
+        if num_polygons > 0 and len(indices) > 0:
+            face0_start = 0
+            face0_count = sizes[0] if sizes else 0
+            print("[Plasticity Link]   Face0 indices={}, size={}, verts=".format(indices[:face0_count], face0_count))
+            for i in range(min(face0_count, 4)):
+                vi = indices[i]
+                px = positions_ext[vi * 3]
+                py = positions_ext[vi * 3 + 1]
+                pz = positions_ext[vi * 3 + 2]
+                print("[Plasticity Link]     v{}: [{:.2f}, {:.2f}, {:.2f}]".format(vi, px, py, pz))
         return result
 
     # ------------------------------------------------------------------
