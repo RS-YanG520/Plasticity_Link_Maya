@@ -15,6 +15,15 @@ import maya.cmds as cmds
 import maya.api.OpenMaya as om
 
 
+def _set_string_attr(node, attr_name, value):
+    """Set a string attribute on a node, creating it if needed."""
+    if not cmds.objExists(node):
+        return
+    if not cmds.attributeQuery(attr_name, node=node, exists=True):
+        cmds.addAttr(node, ln=attr_name, dt="string")
+    cmds.setAttr("{}.{}".format(node, attr_name), value, type="string")
+
+
 # ------------------------------------------------------------------
 # Helpers
 # ------------------------------------------------------------------
