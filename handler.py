@@ -882,34 +882,18 @@ class SceneHandler:
         dag_path = sel_list.getDagPath(0)
         fn_mesh = om.MFnMesh(dag_path)
 
-        # Get world-space positions (MSpace.kWorld avoids manual matrix mult)
-        # TEMP: send raw Maya coords (Y-up) to test if conversion causes rejection
-        positions_raw = fn_mesh.getPoints(om.MSpace.kWorld)
-        positions = []
-        for pt in positions_raw:
-            positions.extend([float(pt.x), float(pt.y), float(pt.z)])
-
-        # Get polygon connectivity
-        indices = []
-        sizes = []
-        num_polygons = fn_mesh.numPolygons
-        for poly_idx in range(num_polygons):
-            poly_verts = fn_mesh.getPolygonVertices(poly_idx)
-            sizes.append(len(poly_verts))
-            for v in poly_verts:
-                indices.append(int(v))
+        # DEBUG: hardcoded triangle to isolate Maya mesh extraction
+        positions = [0.0, 0.0, 0.0, 10.0, 0.0, 0.0, 0.0, 10.0, 0.0]
+        indices = [0, 1, 2]
+        sizes = [3]
 
         result = {
             "options": KIND_MESH,
-            "positions": list(positions),
-            "indices": list(indices),
-            "sizes": list(sizes),
+            "positions": positions,
+            "indices": indices,
+            "sizes": sizes,
         }
-        print("[Plasticity Link] Export mesh '{}': {} verts, {} faces, {} indices".format(
-            obj, len(positions) // 3, num_polygons, len(indices)))
-        print("[Plasticity Link]   positions[0:9]={}, indices[0:12]={}, sizes={}".format(
-            [round(p, 4) for p in positions[:9]],
-            indices[:12], sizes))
+        print("[Plasticity Link] DEBUG: sending hardcoded triangle (3 verts, 1 face)")
         return result
 
     # ------------------------------------------------------------------
