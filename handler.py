@@ -331,6 +331,10 @@ class SceneHandler:
         # Set normals
         if normals is not None and len(normals) > 0:
             _apply_normals(transform_name, normals)
+            try:
+                cmds.polyNormalPerVertex(transform_name, unFreezeNormal=True)
+            except Exception:
+                pass
 
         # Store face group data
         _set_string_attr(transform_name, _PLASTICITY_GROUPS_ATTR,
@@ -387,6 +391,10 @@ class SceneHandler:
         # Update normals
         if normals is not None and len(normals) > 0:
             _apply_normals(obj, normals)
+            try:
+                cmds.polyNormalPerVertex(obj, unFreezeNormal=True)
+            except Exception:
+                pass
 
         # Rename
         if cmds.objExists(obj):
@@ -477,6 +485,11 @@ class SceneHandler:
 
         if normals is not None and len(normals) > 0:
             _apply_normals(final_name, normals)
+            # Unlock normals so user can edit the mesh freely
+            try:
+                cmds.polyNormalPerVertex(final_name, unFreezeNormal=True)
+            except Exception:
+                pass
 
         new_faces = cmds.polyEvaluate(final_name, face=True)
         new_verts = cmds.polyEvaluate(final_name, vertex=True)
