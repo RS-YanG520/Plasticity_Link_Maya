@@ -472,7 +472,7 @@ class SceneHandler:
             new_transform_name = parent_name
 
         cmds.delete(parent_name)
-        final_name = cmds.rename(new_transform_name, cmds.rename(parent_name, name) if cmds.objExists(parent_name) else name)
+        final_name = cmds.rename(new_transform_name, obj)
 
         # Restore metadata
         _set_string_attr(final_name, _PLASTICITY_GROUPS_ATTR,
