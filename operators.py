@@ -430,13 +430,16 @@ def add_crease_at_boundaries(crease_value=3.0):
                 boundary_edges.append(edge_name)
 
         if boundary_edges:
+            # Apply Maya polyCrease for viewport preview
             cmds.polyCrease(
                 boundary_edges,
                 createHistory=False,
                 relative=False,
                 value=crease_value,
             )
-            print("[Plasticity Link] Added crease (value={}) to {} edges on {}.".format(
+            # Also mark as HARD edges — Plasticity uses hard edges for SubD creasing
+            cmds.polySoftEdge(boundary_edges, angle=0, constructionHistory=False)
+            print("[Plasticity Link] Added crease (value={}) + hard edge to {} edges on {}.".format(
                 crease_value, len(boundary_edges), obj))
 
 
