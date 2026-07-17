@@ -311,15 +311,18 @@ class SceneHandler:
         for idx in indices:
             poly_connects.append(int(idx))
 
-        # Create mesh
+        # Create mesh (MFnMesh.create returns the new MObject)
         fn_mesh = om.MFnMesh()
         mesh_obj = fn_mesh.create(vert_array, poly_counts, poly_connects)
-        mesh_name = om.MFnDependencyNode(mesh_obj).name()
 
-        # Find the parent transform
-        transform_name = cmds.listRelatives(mesh_name, parent=True, fullPath=True)[0]
-        # Remove namespace for simplicity
-        transform_name = transform_name.split("|")[-1]
+        # Get the parent transform via the DAG path
+        dag_node = om.MFnDagNode(mesh_obj)
+        parent_obj = dag_node.parent(0)  # First parent
+        fn_parent = om.MFnDependencyNode(parent_obj)
+        transform_name = fn_parent.name()
+        # Strip namespace for simplicity
+        if ":" in transform_name:
+            transform_name = transform_name.split(":")[-1]
 
         # Set normals
         if normals is not None and len(normals) > 0:
