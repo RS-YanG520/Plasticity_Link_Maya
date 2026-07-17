@@ -454,8 +454,7 @@ def poly_to_subdiv_with_crease():
         try:
             cmds.polyToSubdiv(
                 shapes[0],
-                applyCrease=1,        # -ap 1: inherit polyCrease data
-                addPreservation=False,
+                ap=1,              # applyCrease: inherit polyCrease
                 aut=1,
                 maxPolyCount=1000,
                 maxEdgesPerVert=32,
@@ -473,12 +472,25 @@ def smooth_mesh_preview_to_polygons():
         return
 
     for obj in meshes:
-        cmds.select(obj, r=True)
         try:
-            maya.mel.eval("smoothMeshPreviewToPolygons;")
+            cmds.select(obj, r=True)
+            # Try Maya's built-in smooth preview baking command
+            maya.mel.eval("ConvertSmoothPreviewToPolygons;")
             print("[Plasticity Link] Baked smooth preview for '{}'.".format(obj))
-        except Exception as e:
-            print("[Plasticity Link] Bake failed for '{}': {}".format(obj, e))
+        except Exception:
+            # Fallback: polySmoothFace for simple subdivision
+            try:
+                cmds.polySmoothFace(
+                    obj,
+                    s=2,
+                    dv=5,
+                    c=0,
+                    khe=1,
+                    ch=0,
+                )
+                print("[Plasticity Link] Smoothed '{}' via polySmoothFace.".format(obj))
+            except Exception as e:
+                print("[Plasticity Link] Bake failed for '{}': {}".format(obj, e))
 
 
 def remove_crease_selected():
