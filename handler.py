@@ -310,31 +310,18 @@ class SceneHandler:
         for idx in indices:
             poly_connects.append(int(idx))
 
-        # Create the mesh via MFnMesh
+        # Create the mesh via MFnMesh — track transforms before/after to find the new one
+        before_transforms = set(cmds.ls(type="transform", long=True))
         fn_mesh = om.MFnMesh()
         mesh_obj = fn_mesh.create(vert_array, poly_counts, poly_connects)
+        after_transforms = set(cmds.ls(type="transform", long=True))
+        new_transforms = after_transforms - before_transforms
 
-        # Get the shape's DAG path and find its transform parent
-        fn_dag = om.MFnDagNode(mesh_obj)
-        shape_full_name = fn_dag.fullPathName()
-        parents = cmds.listRelatives(shape_full_name, parent=True, fullPath=True) or []
-        transform_name = None
-        if parents:
-            transform_name = parents[0].split("|")[-1]
-        if not transform_name or transform_name == "world":
-            # Last resort: MFnMesh.create auto-generates "meshNameShape" as shape
-            # and "meshName" as transform. Extract from shape name.
-            shape_short = fn_dag.name()
-            if shape_short.endswith("Shape"):
-                transform_name = shape_short[:-5]
-            else:
-                # Try cmds lookup
-                rels = cmds.listRelatives(shape_short, parent=True) or []
-                if rels:
-                    transform_name = rels[0]
+        if not new_transforms:
+            raise RuntimeError("Failed to find transform for new mesh: no new transform created")
 
-        if not transform_name or transform_name == "world":
-            raise RuntimeError("Failed to find transform for new mesh")
+        # Get the new transform (MFnMesh.create creates ONE transform + ONE shape)
+        transform_name = list(new_transforms)[0].split("|")[-1]
 
         # Rename to target name
         transform_name = cmds.rename(transform_name, name)
