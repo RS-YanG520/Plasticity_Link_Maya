@@ -1021,6 +1021,9 @@ def _find_hard_edge_vertex_pairs(fn_mesh, obj=None):
     try:
         num_edges = fn_mesh.numEdges
         edge_smoothness = fn_mesh.getEdgeSmoothings()
+        hard_count = sum(1 for s in edge_smoothness if not s)
+        print("[Plasticity Link]   _find_hard: {} edges total, {} hard".format(
+            num_edges, hard_count))
         for edge_idx in range(num_edges):
             # Edge is hard if smoothness is False, OR if it's a Plasticity boundary edge
             is_hard = not edge_smoothness[edge_idx]
@@ -1118,6 +1121,9 @@ def _build_face_data_with_splits(fn_mesh, positions, hard_edge_verts, send_opts)
             extended.extend([px, py, pz])
 
     return indices, sizes, extended
+
+
+def _apply_normals(obj, normals):
     """Apply vertex normals to a Maya mesh."""
     if not obj or not cmds.objExists(obj):
         return
