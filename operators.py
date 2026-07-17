@@ -13,6 +13,7 @@ import os
 
 import maya.cmds as cmds
 import maya.api.OpenMaya as om
+import maya.mel
 
 
 # ------------------------------------------------------------------
@@ -489,7 +490,13 @@ def bake_crease_and_send():
                 continue
 
             # Step 2: Convert SubD back to polygons (crease is now baked into geometry)
-            poly_result = cmds.convertSubdivToPolygons(subd_name)
+            cmds.select(subd_name, r=True)
+            try:
+                maya.mel.eval("subdivToPoly;")
+            except Exception:
+                maya.mel.eval("convertSubdivToPolygons;")
+            # Find the new polygon result
+            poly_result = cmds.ls(sl=True, type="transform")
             if poly_result:
                 baked.append(poly_result[0])
                 print("[Plasticity Link] Baked crease for '{}' → '{}'".format(obj, poly_result[0]))
@@ -510,8 +517,12 @@ def subd_to_polygons():
 
     for obj in sel:
         try:
-            result = cmds.convertSubdivToPolygons(obj)
-            print("[Plasticity Link] Converted SubD '{}' to polygon.".format(result[0] if result else "?"))
+            cmds.select(obj, r=True)
+            try:
+                maya.mel.eval("subdivToPoly;")
+            except Exception:
+                maya.mel.eval("convertSubdivToPolygons;")
+            print("[Plasticity Link] Converted SubD '{}' to polygon.".format(obj))
         except Exception as e:
             print("[Plasticity Link] SubD→Poly conversion failed for '{}': {}".format(obj, e))
 
