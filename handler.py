@@ -220,8 +220,8 @@ class SceneHandler:
             blender_id = item["blender_id"]
             stable_id = item["stable_id"]
             version_id = item["version_id"]
-            print("[Plasticity Link]   Returned: blender_id={}, stable_id={}, version={}".format(
-                blender_id, stable_id, version_id))
+            print("[Plasticity Link] Send result: stable_id={}, version={}".format(
+                stable_id, version_id))
             for obj in cmds.ls(type="transform"):
                 val = _get_string_attr(obj, "blender_pns_id")
                 if val == blender_id:

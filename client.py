@@ -325,8 +325,6 @@ class PlasticityClient:
             message += array.array('I', indices).tobytes()
             message += array.array('I', sizes).tobytes()
 
-        # DEBUG: full hex dump + data check (note: last item's data)
-        self._report("put_some: {}B, hex={}".format(len(message), message.hex()))
         await self.websocket.send(message)
 
     # ------------------------------------------------------------------
