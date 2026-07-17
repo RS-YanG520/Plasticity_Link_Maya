@@ -444,10 +444,6 @@ def add_crease_at_boundaries(crease_value=3.0):
 
         if boundary_edges:
             cmds.polySoftEdge(boundary_edges, a=0, constructionHistory=False)
-            cmds.polyDetachComponent(
-                cmds.polyListComponentConversion(boundary_edges, fromEdge=True, toVertex=True),
-                constructionHistory=False,
-            )
             cmds.polyCrease(
                 boundary_edges,
                 createHistory=False,
