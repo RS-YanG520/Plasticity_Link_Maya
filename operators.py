@@ -161,6 +161,10 @@ def send_to_plasticity():
         return False
 
     print("[Plasticity Link] Sending to file '{}'...".format(filename))
+    # Subscribe before put_some (Blender addon always subscribes first)
+    if not client.subscribed:
+        print("[Plasticity Link] Auto-subscribing before send...")
+        client.subscribe_all()
     client.put_some(filename, export_data["groups"], export_data["items"])
     print("[Plasticity Link] Sent {} objects to Plasticity.".format(
         len(export_data["items"])))

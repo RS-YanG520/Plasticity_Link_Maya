@@ -126,7 +126,12 @@ def main():
     resp = b""
     while b"\r\n\r\n" not in resp:
         resp += sock.recv(4096)
-    print("Handshake OK: {}".format(resp.split(b"\r\n")[0].decode()))
+    # Extract any leftover bytes after \r\n\r\n (these are WebSocket frames)
+    header_end = resp.index(b"\r\n\r\n") + 4
+    leftover = resp[header_end:]
+    print("Handshake OK: {}".format(resp[:header_end].split(b"\r\n")[0].decode()))
+    if leftover:
+        print("  ({} leftover bytes for WebSocket)".format(len(leftover)))
 
     # 1. Send handshake (client initiates: HANDSHAKE_1)
     hs_msg = build_message(100, 1)  # HANDSHAKE_1
