@@ -13,7 +13,6 @@ import os
 
 import maya.cmds as cmds
 import maya.api.OpenMaya as om
-import maya.mel
 
 
 # ------------------------------------------------------------------
@@ -479,28 +478,6 @@ def subd_to_polygons():
             print("[Plasticity Link] SubD→Poly conversion failed for '{}': {}".format(obj, e))
 
 
-def smooth_mesh_preview_to_polygons():
-    """Bake smooth mesh preview (key 3) into real polygons with crease preserved."""
-    meshes = _get_selected_meshes()
-    if not meshes:
-        print("[Plasticity Link] No mesh objects selected.")
-        return
-
-    for obj in meshes:
-        try:
-            cmds.select(obj, r=True)
-            # Smooth the mesh preserving hard edges (basic subdivision)
-            cmds.polySmooth(
-                obj,
-                s=2,              # subdivision level
-                dv=5,             # OpenSubdiv Catmull-Clark
-                c=0,              # keep hard edges
-                khe=1,            # keep mesh border
-                ch=0,             # no construction history
-            )
-            print("[Plasticity Link] Smoothed '{}' via polySmooth.".format(obj))
-        except Exception as e:
-            print("[Plasticity Link] Bake failed for '{}': {}".format(obj, e))
 
 
 def remove_crease_selected():
