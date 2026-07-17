@@ -396,7 +396,13 @@ def auto_mark_edges():
 # Crease Operations
 # ------------------------------------------------------------------
 def add_crease_at_boundaries(crease_value=3.0):
-    """Add edge crease at Plasticity face group boundaries."""
+    """Split vertices at Plasticity face group boundaries for SubD creasing.
+
+    Since Plasticity's wire protocol only transmits vertex positions
+    (no edge/crease metadata), we physically detach boundary edges so
+    faces on either side have independent vertices. This forces any
+    SubD algorithm to keep those edges sharp.
+    """
     meshes = _get_selected_meshes()
     if not meshes:
         return
@@ -429,17 +435,22 @@ def add_crease_at_boundaries(crease_value=3.0):
                 boundary_edges.append(edge_name)
 
         if boundary_edges:
-            # Apply Maya polyCrease for viewport preview
+            # Convert edges to vertices, then detach to split normals
+            boundary_verts = cmds.polyListComponentConversion(
+                boundary_edges, fromEdge=True, toVertex=True)
+            cmds.polyDetachComponent(
+                boundary_verts,
+                constructionHistory=False,
+            )
+            # Apply Maya crease for viewport preview
             cmds.polyCrease(
                 boundary_edges,
                 createHistory=False,
                 relative=False,
                 value=crease_value,
             )
-            # Also mark as HARD edges — Plasticity uses hard edges for SubD creasing
-            cmds.polySoftEdge(boundary_edges, angle=0, constructionHistory=False)
-            print("[Plasticity Link] Added crease (value={}) + hard edge to {} edges on {}.".format(
-                crease_value, len(boundary_edges), obj))
+            print("[Plasticity Link] Detached {} boundary edges on {} for Plasticity SubD creasing.".format(
+                len(boundary_edges), obj))
 
 
 def remove_crease_selected():
