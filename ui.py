@@ -476,12 +476,47 @@ class RefacetTab(QtWidgets.QWidget):
         actions_layout.addWidget(self._refacet_btn)
 
         self._live_refacet_cb = QtWidgets.QCheckBox("实时重网格")
+        self._live_refacet_cb.toggled.connect(self._on_live_toggle)
         actions_layout.addWidget(self._live_refacet_cb)
 
         actions.addLayout(actions_layout)
         layout.addWidget(actions)
 
         layout.addStretch()
+
+        # Live refacet throttling
+        self._live_active = False
+        self._live_job_id = None
+        self._live_counter = 0
+        self._live_last_params = None
+
+    def _on_live_toggle(self, checked):
+        if checked:
+            self._live_active = True
+            self._live_last_params = self._get_params()
+            self._live_counter = 0
+            # scriptJob idleEvent fires ~20/sec; we throttle to ~0.5sec
+            if self._live_job_id is None:
+                self._live_job_id = cmds.scriptJob(
+                    idleEvent=self._live_tick, killWithScene=False)
+        else:
+            self._live_active = False
+            if self._live_job_id:
+                cmds.scriptJob(kill=self._live_job_id)
+                self._live_job_id = None
+
+    def _live_tick(self):
+        if not self._live_active:
+            return
+        self._live_counter += 1
+        if self._live_counter < 10:  # throttle: ~0.5 sec
+            return
+        self._live_counter = 0
+        current = self._get_params()
+        if current != self._live_last_params:
+            self._live_last_params = current
+            from . import operators
+            operators.refacet_selected(current)
 
     def _on_density_changed(self, value):
         density = value / 100.0
