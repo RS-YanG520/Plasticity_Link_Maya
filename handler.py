@@ -449,37 +449,32 @@ class SceneHandler:
 
     def _update_mesh_ngons(self, obj, version, faces, verts, indices,
                             normals, groups, face_ids):
-        """Update mesh with variable-sized polygons (refacet result).
+        """Update existing mesh in-place with refacet result.
 
-        Uses the same before/after transform tracking as _create_mesh
-        to reliably find the new mesh after MFnMesh.create().
+        Directly rebuilds the shape's vertex/face data without creating
+        a new DAG node, so the viewport updates immediately.
         """
         if not obj or not cmds.objExists(obj):
             return
 
-        # Log before/after face count for density feedback
         old_faces = cmds.polyEvaluate(obj, face=True) or 0
         old_verts = cmds.polyEvaluate(obj, vertex=True) or 0
+        shapes = cmds.listRelatives(obj, shapes=True, noIntermediate=True)
+        if not shapes:
+            return
 
-        # Track transforms before creating new mesh
-        before_transforms = set(cmds.ls(type="transform", long=True))
-
-        # Convert from Blender format to Maya polygonCounts
+        # Convert Plasticity data to Maya format
         if faces is not None and len(faces) > 0:
             polygon_counts = _compute_polygon_counts(faces)
         else:
             polygon_counts = [3] * (len(indices) // 3)
 
-        # Deduplicate vertices with Plasticity Z-up → Maya Y-up conversion
         seen = {}
         unique_verts = []
         inv_map = []
         for i in range(len(verts) // 3):
-            x = float(verts[i * 3])
-            y = float(verts[i * 3 + 1])
-            z = float(verts[i * 3 + 2])
-            # Plasticity Z-up → Maya Y-up: (X, Y, Z) → (X, Z, -Y)
-            mx, my, mz = x, z, -y
+            x, y, z = float(verts[i*3]), float(verts[i*3+1]), float(verts[i*3+2])
+            mx, my, mz = x, z, -y  # Z-up → Y-up
             key = (round(mx, 6), round(my, 6), round(mz, 6))
             if key not in seen:
                 seen[key] = len(unique_verts)
@@ -487,60 +482,44 @@ class SceneHandler:
             inv_map.append(seen[key])
         new_indices = [inv_map[i] for i in indices]
 
-        # Build MFnMesh data
+        # Rebuild mesh shape in-place via MFnMesh
+        sel_list = om.MSelectionList()
+        sel_list.add(shapes[0])
+        dag_path = sel_list.getDagPath(0)
+        fn_mesh = om.MFnMesh(dag_path)
+
+        # Set new vertices
         vert_array = om.MFloatPointArray()
         for vt in unique_verts:
             vert_array.append(om.MFloatPoint(vt[0], vt[1], vt[2]))
+        fn_mesh.setPoints(vert_array)
+
+        # Clear and rebuild polygons
         poly_counts = om.MIntArray(polygon_counts)
         poly_connects = om.MIntArray(new_indices)
+        fn_mesh.createInPlace(len(vert_array), len(poly_counts), poly_connects, poly_counts)
 
-        # Create new mesh
-        fn_mesh = om.MFnMesh()
-        mesh_obj = fn_mesh.create(vert_array, poly_counts, poly_connects)
-
-        # Find the new transform and rename
-        after_transforms = set(cmds.ls(type="transform", long=True))
-        new_transforms = after_transforms - before_transforms
-        if not new_transforms:
-            self.report({'ERROR'}, "Refacet: no new transform created")
-            return
-
-        new_transform = list(new_transforms)[0].split("|")[-1]
-
-        # Capture metadata BEFORE deleting old object
-        old_name = obj
-        old_pid = _get_int_attr(old_name, _PLASTICITY_ID_ATTR) or 0
-        old_filename = _get_string_attr(old_name, _PLASTICITY_FILENAME_ATTR) or ""
-
-        # Delete old object, rename new to match
-        cmds.delete(old_name)
-        final_name = cmds.rename(new_transform, old_name)
-
-        # Restore Plasticity metadata
-        _set_int_attr(final_name, _PLASTICITY_ID_ATTR, old_pid)
-        _set_string_attr(final_name, _PLASTICITY_FILENAME_ATTR, old_filename)
-        _set_int_attr(final_name, _PLASTICITY_VERSION_ATTR, version)
-
-        # Store face group data
-        _set_string_attr(final_name, _PLASTICITY_GROUPS_ATTR,
-                         ",".join(map(str, groups)) if groups else "")
-        _set_string_attr(final_name, _PLASTICITY_FACE_IDS_ATTR,
-                         ",".join(map(str, face_ids)) if face_ids else "")
-
+        # Set normals if provided
         if normals is not None and len(normals) > 0:
-            self._set_mesh_normals(final_name, normals)
-            # Unlock normals so user can edit the mesh freely
+            self._set_mesh_normals(obj, normals)
             try:
-                cmds.polyNormalPerVertex(final_name, unFreezeNormal=True)
+                cmds.polyNormalPerVertex(obj, unFreezeNormal=True)
             except Exception:
                 pass
 
-        new_faces = cmds.polyEvaluate(final_name, face=True)
-        new_verts = cmds.polyEvaluate(final_name, vertex=True)
+        # Store face group data
+        _set_string_attr(obj, _PLASTICITY_GROUPS_ATTR,
+                         ",".join(map(str, groups)) if groups else "")
+        _set_string_attr(obj, _PLASTICITY_FACE_IDS_ATTR,
+                         ",".join(map(str, face_ids)) if face_ids else "")
+        _set_int_attr(obj, _PLASTICITY_VERSION_ATTR, version)
+
+        new_faces = cmds.polyEvaluate(obj, face=True)
+        new_verts = cmds.polyEvaluate(obj, vertex=True)
         print("[Plasticity Link] Refacet done: {} → {} verts, {} → {} faces".format(
             old_verts, new_verts, old_faces, new_faces))
 
-        return final_name
+        return obj
 
     def _delete_object(self, filename, plasticity_id):
         """Remove a Plasticity mesh object from the scene."""
