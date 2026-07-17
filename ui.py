@@ -244,6 +244,10 @@ class MainTab(QtWidgets.QWidget):
         self._send_interp_cb = QtWidgets.QCheckBox("精确插值边界")
         send_grid.addWidget(self._send_interp_cb, 3, 0, 1, 2)
 
+        self._convert_yup_cb = QtWidgets.QCheckBox("Y轴朝上转Z轴朝上 (Maya → Plasticity)")
+        self._convert_yup_cb.setChecked(True)
+        send_grid.addWidget(self._convert_yup_cb, 4, 0, 1, 2)
+
         send_section.addLayout(send_grid)
         layout.addWidget(send_section)
 
@@ -333,6 +337,7 @@ class MainTab(QtWidgets.QWidget):
             create_subd=self._send_subd_cb.isChecked(),
             merge_patches=self._send_merge_cb.isChecked(),
             interpolate_boundary=self._send_interp_cb.isChecked(),
+            convert_yup_to_zup=self._convert_yup_cb.isChecked(),
         )
         operators.send_to_plasticity()
 

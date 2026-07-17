@@ -882,12 +882,21 @@ class SceneHandler:
         dag_path = sel_list.getDagPath(0)
         fn_mesh = om.MFnMesh(dag_path)
 
-        # Get world-space positions and convert Maya Y-up → Plasticity Z-up
+        # Read UI send options once
+        from . import operators
+        send_opts = operators.get_send_options()
+
+        # Get world-space positions
         positions_raw = fn_mesh.getPoints(om.MSpace.kWorld)
         positions = []
-        for pt in positions_raw:
-            # Maya (X, Y, Z) → Plasticity (X, Z, -Y)
-            positions.extend([float(pt.x), float(pt.z), float(-pt.y)])
+        if send_opts.get("convert_yup_to_zup", True):
+            # Maya Y-up (X,Y,Z) → Plasticity Z-up (X,Z,-Y)
+            for pt in positions_raw:
+                positions.extend([float(pt.x), float(pt.z), float(-pt.y)])
+        else:
+            # Send raw Maya world-space coords (keep Y-up)
+            for pt in positions_raw:
+                positions.extend([float(pt.x), float(pt.y), float(pt.z)])
 
         # Get polygon connectivity
         indices = []
@@ -900,8 +909,6 @@ class SceneHandler:
                 indices.append(int(v))
 
         # Compute options based on UI send settings
-        from . import operators
-        send_opts = operators.get_send_options()
         if send_opts.get("create_subd", True):
             options = KIND_SUBD
             if send_opts.get("merge_patches", True):

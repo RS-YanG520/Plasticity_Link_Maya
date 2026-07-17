@@ -93,14 +93,17 @@ _send_options = {
     "create_subd": True,
     "merge_patches": True,
     "interpolate_boundary": False,
+    "convert_yup_to_zup": True,
 }
 
 
-def set_send_options(create_subd=True, merge_patches=True, interpolate_boundary=False):
+def set_send_options(create_subd=True, merge_patches=True, interpolate_boundary=False,
+                     convert_yup_to_zup=True):
     """Set options for the next send_to_plasticity call."""
     _send_options["create_subd"] = create_subd
     _send_options["merge_patches"] = merge_patches
     _send_options["interpolate_boundary"] = interpolate_boundary
+    _send_options["convert_yup_to_zup"] = convert_yup_to_zup
 
 
 def get_send_options():
