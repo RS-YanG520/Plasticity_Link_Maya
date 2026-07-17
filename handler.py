@@ -299,11 +299,11 @@ class SceneHandler:
 
         vert_array = om.MFloatPointArray()
         for i in range(num_vertices):
-            vert_array.append(om.MFloatPoint(
-                float(verts[i * 3]),
-                float(verts[i * 3 + 1]),
-                float(verts[i * 3 + 2]),
-            ))
+            x = float(verts[i * 3])
+            y = float(verts[i * 3 + 1])
+            z = float(verts[i * 3 + 2])
+            # Plasticity Z-up → Maya Y-up: (px, py, pz) → (px, -pz, py)
+            vert_array.append(om.MFloatPoint(x, -z, y))
 
         poly_counts = om.MIntArray([3] * num_polygons)
         poly_connects = om.MIntArray()
@@ -363,11 +363,11 @@ class SceneHandler:
         # Update vertex positions
         vert_array = om.MFloatPointArray()
         for i in range(num_vertices):
-            vert_array.append(om.MFloatPoint(
-                float(verts[i * 3]),
-                float(verts[i * 3 + 1]),
-                float(verts[i * 3 + 2]),
-            ))
+            x = float(verts[i * 3])
+            y = float(verts[i * 3 + 1])
+            z = float(verts[i * 3 + 2])
+            # Plasticity Z-up → Maya Y-up: (px, py, pz) → (px, -pz, py)
+            vert_array.append(om.MFloatPoint(x, -z, y))
         fn_mesh.setPoints(vert_array)
 
         # Rebuild polygons if topology changed
@@ -419,7 +419,8 @@ class SceneHandler:
         polygon_connects = [int(i) for i in indices]
 
         # Deduplicate vertices for cleaner topology (pure Python)
-        verts_2d = [(verts[i * 3], verts[i * 3 + 1], verts[i * 3 + 2])
+        # Plasticity Z-up → Maya Y-up conversion in the ngon path too
+        verts_2d = [(verts[i * 3], -verts[i * 3 + 2], verts[i * 3 + 1])
                      for i in range(len(verts) // 3)]
         seen = {}
         unique_verts = []
@@ -1002,11 +1003,11 @@ def _apply_normals(obj, normals):
     num_vertices = len(normals) // 3
     norm_array = om.MFloatVectorArray()
     for i in range(num_vertices):
-        norm_array.append(om.MFloatVector(
-            float(normals[i * 3]),
-            float(normals[i * 3 + 1]),
-            float(normals[i * 3 + 2]),
-        ))
+        nx = float(normals[i * 3])
+        ny = float(normals[i * 3 + 1])
+        nz = float(normals[i * 3 + 2])
+        # Plasticity Z-up → Maya Y-up normal: (px, py, pz) → (px, -pz, py)
+        norm_array.append(om.MFloatVector(nx, -nz, ny))
     vertex_list = om.MIntArray(list(range(num_vertices)))
     try:
         fn_mesh.setVertexNormals(norm_array, vertex_list)
