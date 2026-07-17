@@ -883,11 +883,11 @@ class SceneHandler:
         fn_mesh = om.MFnMesh(dag_path)
 
         # Get world-space positions (MSpace.kWorld avoids manual matrix mult)
-        # Convert Maya Y-up → Plasticity Z-up: (X, Y, Z) → (X, Z, -Y)
+        # TEMP: send raw Maya coords (Y-up) to test if conversion causes rejection
         positions_raw = fn_mesh.getPoints(om.MSpace.kWorld)
         positions = []
         for pt in positions_raw:
-            positions.extend([float(pt.x), float(pt.z), float(-pt.y)])
+            positions.extend([float(pt.x), float(pt.y), float(pt.z)])
 
         # Get polygon connectivity
         indices = []
