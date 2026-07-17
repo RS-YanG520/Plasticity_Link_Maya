@@ -297,30 +297,47 @@ class SceneHandler:
         num_vertices = len(verts) // 3
         num_polygons = len(indices) // 3
 
-        # Build point list
-        points = []
+        vert_array = om.MFloatPointArray()
         for i in range(num_vertices):
-            points.extend([verts[i * 3], verts[i * 3 + 1], verts[i * 3 + 2]])
+            vert_array.append(om.MFloatPoint(
+                float(verts[i * 3]),
+                float(verts[i * 3 + 1]),
+                float(verts[i * 3 + 2]),
+            ))
 
-        # Build face vertex list (Maya uses flat list of vertex indices per face)
-        face_verts = []
-        face_counts = []
-        for poly_idx in range(num_polygons):
-            base = poly_idx * 3
-            face_verts.append(int(indices[base]))
-            face_verts.append(int(indices[base + 1]))
-            face_verts.append(int(indices[base + 2]))
-            face_counts.append(3)
+        poly_counts = om.MIntArray([3] * num_polygons)
+        poly_connects = om.MIntArray()
+        for idx in indices:
+            poly_connects.append(int(idx))
 
-        # Use cmds.polyCreateFacet which returns [transform, shape]
-        result = cmds.polyCreateFacet(
-            name=name,
-            point=points,
-            faceVertexCount=face_counts,
-            faceVertexIndex=face_verts,
-            constructionHistory=False,
-        )
-        transform_name = result[0]
+        # Create the mesh via MFnMesh
+        fn_mesh = om.MFnMesh()
+        mesh_obj = fn_mesh.create(vert_array, poly_counts, poly_connects)
+
+        # Get the shape's DAG path and find its transform parent
+        fn_dag = om.MFnDagNode(mesh_obj)
+        shape_full_name = fn_dag.fullPathName()
+        parents = cmds.listRelatives(shape_full_name, parent=True, fullPath=True) or []
+        transform_name = None
+        if parents:
+            transform_name = parents[0].split("|")[-1]
+        if not transform_name or transform_name == "world":
+            # Last resort: MFnMesh.create auto-generates "meshNameShape" as shape
+            # and "meshName" as transform. Extract from shape name.
+            shape_short = fn_dag.name()
+            if shape_short.endswith("Shape"):
+                transform_name = shape_short[:-5]
+            else:
+                # Try cmds lookup
+                rels = cmds.listRelatives(shape_short, parent=True) or []
+                if rels:
+                    transform_name = rels[0]
+
+        if not transform_name or transform_name == "world":
+            raise RuntimeError("Failed to find transform for new mesh")
+
+        # Rename to target name
+        transform_name = cmds.rename(transform_name, name)
 
         # Set normals
         if normals is not None and len(normals) > 0:
