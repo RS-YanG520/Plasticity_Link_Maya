@@ -26,7 +26,7 @@ def build_put_some():
     """Build the EXACT same put_some binary as the Blender addon."""
     msg = bytearray()
     msg += struct.pack("<I", 31)  # PUT_SOME_1
-    msg += struct.pack("<I", 2)   # msg_id
+    msg += struct.pack("<I", 3)   # msg_id
 
     fnb = b"Untitled"
     pad = (4 - (len(fnb) % 4)) % 4
@@ -127,12 +127,16 @@ def main():
         resp += sock.recv(4096)
     print("Handshake OK: {}".format(resp.split(b"\r\n")[0].decode()))
 
-    # 1. Receive Plasticity's handshake (HANDSHAKE_1 message)
+    # 1. Send handshake (client initiates: HANDSHAKE_1)
+    hs_msg = build_message(100, 1)  # HANDSHAKE_1
+    print("[1] Sending handshake...")
+    ws_send(sock, hs_msg)
     data, _ = ws_recv(sock)
-    print("[1] Plasticity handshake: {} bytes".format(len(data) if data else 0))
+    if data:
+        print("[1] Handshake response: {} bytes".format(len(data)))
 
     # 2. Subscribe (Blender always does this before put_some)
-    sub_msg = build_message(23, 3)  # SUBSCRIBE_ALL_1
+    sub_msg = build_message(23, 2)  # SUBSCRIBE_ALL_1
     print("[2] Sending subscribe_all...")
     ws_send(sock, sub_msg)
 
