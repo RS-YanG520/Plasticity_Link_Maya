@@ -840,15 +840,13 @@ class PreferencesTab(QtWidgets.QWidget):
         general = CollapsibleSection("通用")
         general_grid = QtWidgets.QGridLayout()
 
-        general_grid.addWidget(QtWidgets.QLabel("FBX 后端:"), 0, 0)
-        self._fbx_backend = QtWidgets.QComboBox()
-        self._fbx_backend.addItems(["Maya FBX", "Maya 内置"])
-        general_grid.addWidget(self._fbx_backend, 0, 1)
-
-        general_grid.addWidget(QtWidgets.QLabel("变换控制:"), 1, 0)
+        general_grid.addWidget(QtWidgets.QLabel("变换控制:"), 0, 0)
         self._transform_mode = QtWidgets.QComboBox()
         self._transform_mode.addItems(["Plasticity", "Maya"])
-        general_grid.addWidget(self._transform_mode, 1, 1)
+        general_grid.addWidget(self._transform_mode, 0, 1)
+
+        self._auto_checker_cb = QtWidgets.QCheckBox("选中时自动赋予棋盘格纹理")
+        general_grid.addWidget(self._auto_checker_cb, 1, 0, 1, 2)
 
         general.addLayout(general_grid)
         layout.addWidget(general)
