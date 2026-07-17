@@ -439,15 +439,8 @@ def add_crease_at_boundaries(crease_value=3.0):
                 if len(face_ids_set) > 1:
                     boundary_edges.append(edge_name)
         else:
-            # Method 2: Detect sharp edges by dihedral angle (>30°)
-            for edge_idx in range(num_edges):
-                edge_name = "{}.e[{}]".format(obj, edge_idx)
-                try:
-                    angle = cmds.polyEvaluate(edge_name, angle=True)
-                    if angle is not None and angle > 30.0:
-                        boundary_edges.append(edge_name)
-                except Exception:
-                    pass
+            # No Plasticity face data: apply to ALL edges
+            boundary_edges = ["{}.e[{}]".format(obj, i) for i in range(num_edges)]
 
         if boundary_edges:
             cmds.polySoftEdge(boundary_edges, a=0, constructionHistory=False)
