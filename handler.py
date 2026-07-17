@@ -899,8 +899,20 @@ class SceneHandler:
             for v in poly_verts:
                 indices.append(int(v))
 
+        # Compute options based on UI send settings
+        from . import operators
+        send_opts = operators.get_send_options()
+        if send_opts.get("create_subd", True):
+            options = KIND_SUBD
+            if send_opts.get("merge_patches", True):
+                options |= (1 << 9)
+            if send_opts.get("interpolate_boundary", False):
+                options |= (1 << 10)
+        else:
+            options = KIND_MESH
+
         result = {
-            "options": KIND_SUBD | (1 << 9),  # SubD + merge_patches (Blender default)
+            "options": options,
             "positions": list(positions),
             "indices": list(indices),
             "sizes": list(sizes),

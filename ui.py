@@ -238,8 +238,12 @@ class MainTab(QtWidgets.QWidget):
         self._send_btn.setEnabled(False)
         send_grid.addWidget(self._send_btn, 0, 0, 1, 2)
 
+        self._send_subd_cb = QtWidgets.QCheckBox("Create Sub-D")
+        self._send_subd_cb.setChecked(True)
+        send_grid.addWidget(self._send_subd_cb, 1, 0)
+
         self._send_rounded_cb = QtWidgets.QCheckBox("Rounded Corners")
-        send_grid.addWidget(self._send_rounded_cb, 1, 0, 1, 2)
+        send_grid.addWidget(self._send_rounded_cb, 1, 1)
 
         self._send_merge_cb = QtWidgets.QCheckBox("Merge Patches")
         self._send_merge_cb.setChecked(True)
@@ -333,6 +337,11 @@ class MainTab(QtWidgets.QWidget):
     def _on_send(self):
         """Send selected objects to Plasticity."""
         from . import operators
+        operators.set_send_options(
+            create_subd=self._send_subd_cb.isChecked(),
+            merge_patches=self._send_merge_cb.isChecked(),
+            interpolate_boundary=self._send_interp_cb.isChecked(),
+        )
         operators.send_to_plasticity()
 
     def update_status(self, connected, filename=None):

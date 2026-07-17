@@ -87,6 +87,28 @@ def _get_groups(obj):
 
 
 # ------------------------------------------------------------------
+# Send options (set by UI before send)
+# ------------------------------------------------------------------
+_send_options = {
+    "create_subd": True,
+    "merge_patches": True,
+    "interpolate_boundary": False,
+}
+
+
+def set_send_options(create_subd=True, merge_patches=True, interpolate_boundary=False):
+    """Set options for the next send_to_plasticity call."""
+    _send_options["create_subd"] = create_subd
+    _send_options["merge_patches"] = merge_patches
+    _send_options["interpolate_boundary"] = interpolate_boundary
+
+
+def get_send_options():
+    """Get current send options."""
+    return dict(_send_options)
+
+
+# ------------------------------------------------------------------
 # Connection Operations
 # ------------------------------------------------------------------
 def connect_to_plasticity(server="localhost:8980"):
