@@ -475,36 +475,10 @@ class RefacetTab(QtWidgets.QWidget):
         self._refacet_btn.clicked.connect(self._on_refacet)
         actions_layout.addWidget(self._refacet_btn)
 
-        self._live_cb = QtWidgets.QCheckBox("实时重网格 (拖滑条自动刷新)")
-        actions_layout.addWidget(self._live_cb)
-
         actions.addLayout(actions_layout)
         layout.addWidget(actions)
 
         layout.addStretch()
-        self._connect_live_signals()
-
-    def _connect_live_signals(self):
-        """Wire up auto-refacet on parameter changes."""
-        for w in [self._density_slider, self._tolerance_spin, self._angle_spin,
-                   self._facet_type_combo, self._min_width, self._max_width,
-                   self._edge_chord, self._edge_angle, self._face_plane, self._face_angle,
-                   self._match_topology_cb, self._rel_bbox_cb, self._convex_cb,
-                   self._min_width_cb, self._max_width_cb]:
-            try:
-                if hasattr(w, 'valueChanged'):
-                    w.valueChanged.connect(self._maybe_live_refacet)
-                elif hasattr(w, 'currentIndexChanged'):
-                    w.currentIndexChanged.connect(self._maybe_live_refacet)
-                elif hasattr(w, 'toggled'):
-                    w.toggled.connect(self._maybe_live_refacet)
-            except Exception:
-                pass
-
-    def _maybe_live_refacet(self, *args):
-        if self._live_cb.isChecked():
-            from . import operators
-            operators.refacet_selected(self._get_params())
 
     def _on_density_changed(self, value):
         density = value / 100.0
