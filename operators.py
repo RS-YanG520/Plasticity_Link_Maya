@@ -435,21 +435,23 @@ def add_crease_at_boundaries(crease_value=3.0):
                 boundary_edges.append(edge_name)
 
         if boundary_edges:
-            # Convert edges to vertices, then detach to split normals
+            # 1. Mark edges as HARD (this is what _find_hard_edge_vertex_pairs detects)
+            cmds.polySoftEdge(boundary_edges, a=0, constructionHistory=False)
+            # 2. Physically split vertices along hard edges
             boundary_verts = cmds.polyListComponentConversion(
                 boundary_edges, fromEdge=True, toVertex=True)
             cmds.polyDetachComponent(
                 boundary_verts,
                 constructionHistory=False,
             )
-            # Apply Maya crease for viewport preview
+            # 3. Apply Maya crease for viewport preview (key 3)
             cmds.polyCrease(
                 boundary_edges,
                 createHistory=False,
                 relative=False,
                 value=crease_value,
             )
-            print("[Plasticity Link] Detached {} boundary edges on {} for Plasticity SubD creasing.".format(
+            print("[Plasticity Link] Marked {} boundary edges hard + crease on {}.".format(
                 len(boundary_edges), obj))
 
 
