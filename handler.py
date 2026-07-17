@@ -826,7 +826,9 @@ class SceneHandler:
 
         allowed_set = None
         if allowed_objects is not None:
-            allowed_set = set(allowed_objects)
+            allowed_set = set()
+            for a in allowed_objects:
+                allowed_set.add(a.split("|")[-1] if "|" in a else a)
 
         if not cmds.objExists(outbox_set):
             return {"groups": groups, "items": items}
@@ -858,8 +860,8 @@ class SceneHandler:
 
             items.append({
                 "blender_id": blender_id,
-                "name": obj,
-                "parent_blender_collection_id": outbox_set,
+                "name": short_name,
+                "parent_blender_collection_id": "",  # Root-level, no group parent
                 "existing_stable_id": _get_int_attr(obj, _PLASTICITY_ID_ATTR) or 0,
                 **export_data,
             })
