@@ -979,15 +979,16 @@ class SceneHandler:
         sizes = []
         num_polygons = fn_mesh.numPolygons
 
-        # Detect hard edges to duplicate vertices (Plasticity sees crease via vertex splits)
-        hard_edge_verts = _find_hard_edge_vertex_pairs(fn_mesh, obj)
-        if hard_edge_verts:
-            print("[Plasticity Link]   Detected {} hard edge pairs, will split vertices.".format(
-                len(hard_edge_verts)))
-
-        # Build face data with vertex duplication at hard edges
-        indices, sizes, positions_ext = _build_face_data_with_splits(
-            fn_mesh, positions, hard_edge_verts, send_opts)
+        # Get polygon connectivity (no vertex splitting — WIP)
+        indices = []
+        sizes = []
+        num_polygons = fn_mesh.numPolygons
+        for poly_idx in range(num_polygons):
+            poly_verts = fn_mesh.getPolygonVertices(poly_idx)
+            sizes.append(len(poly_verts))
+            for v in poly_verts:
+                indices.append(int(v))
+        positions_ext = positions[:]
 
         # Compute options based on UI send settings
         if send_opts.get("create_subd", True):

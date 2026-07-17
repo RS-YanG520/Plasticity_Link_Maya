@@ -448,8 +448,45 @@ def add_crease_at_boundaries(crease_value=3.0):
                 if len(face_ids_set) > 1:
                     boundary_edges.append(edge_name)
         else:
-            # No Plasticity face data: apply to ALL edges
-            boundary_edges = ["{}.e[{}]".format(obj, i) for i in range(num_edges)]
+            # No Plasticity face data: detect crease edges by dihedral angle
+            from maya.api.OpenMaya import MFnMesh as _MFnMesh, MSelectionList as _MSel, MDagPath as _MDag
+            try:
+                _sel = _MSel()
+                _sel.add(shapes[0])
+                _dag = _sel.getDagPath(0)
+                _fn = _MFnMesh(_dag)
+                for edge_idx in range(num_edges):
+                    try:
+                        verts = _fn.getEdgeVertices(edge_idx)
+                        v0, v1 = int(verts[0]), int(verts[1])
+                        edge_name = "{}.e[{}]".format(obj, edge_idx)
+                        # Use MEL-based angle detection via polyInfo
+                        result = cmds.polyInfo(edge_name, edgeToFace=True)
+                        if result and len(result) >= 2:
+                            # Get face normals to compute angle
+                            faces = []
+                            for r in result:
+                                parts = r.split()
+                                if len(parts) >= 3:
+                                    faces.append(int(parts[2]))
+                            if len(faces) == 2:
+                                # Get face normals via polyInfo
+                                fn0 = cmds.polyInfo("{}.f[{}]".format(obj, faces[0]), faceNormals=True)
+                                fn1 = cmds.polyInfo("{}.f[{}]".format(obj, faces[1]), faceNormals=True)
+                                if fn0 and fn1:
+                                    # Parse normal vectors, compute angle
+                                    import math
+                                    n0 = [float(x) for x in fn0[0].split()[2:5]]
+                                    n1 = [float(x) for x in fn1[0].split()[2:5]]
+                                    dot = n0[0]*n1[0] + n0[1]*n1[1] + n0[2]*n1[2]
+                                    dot = max(-1.0, min(1.0, dot))
+                                    angle = math.degrees(math.acos(dot))
+                                    if angle > 30.0:
+                                        boundary_edges.append(edge_name)
+                    except Exception:
+                        pass
+            except Exception:
+                pass
 
         if boundary_edges:
             cmds.polySoftEdge(boundary_edges, a=0, constructionHistory=False)
