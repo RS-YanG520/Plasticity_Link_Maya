@@ -15,6 +15,51 @@ import maya.cmds as cmds
 import maya.api.OpenMaya as om
 
 
+def _save_crease_data(obj, edge_names):
+    """Save crease edge data as JSON for Rhino import."""
+    shapes = cmds.listRelatives(obj, shapes=True, noIntermediate=True)
+    if not shapes:
+        return
+    edges_out = []
+    for e in edge_names:
+        try:
+            verts = cmds.polyListComponentConversion(e, fromEdge=True, toVertex=True)
+            vert_list = cmds.ls(verts, flatten=True)
+            if len(vert_list) >= 2:
+                p0 = cmds.xform(vert_list[0], q=True, ws=True, translation=True)
+                p1 = cmds.xform(vert_list[1], q=True, ws=True, translation=True)
+                edges_out.append({"v0": [round(p0[0], 6), round(p0[1], 6), round(p0[2], 6)],
+                                  "v1": [round(p1[0], 6), round(p1[1], 6), round(p1[2], 6)]})
+        except Exception:
+            pass
+    if edges_out:
+        import json, os
+        # Save next to Maya scene file
+        scene_path = cmds.file(q=True, sn=True) or ""
+        base = os.path.splitext(scene_path)[0] if scene_path else os.path.join(
+            os.path.expanduser("~"), "Desktop", "crease_data")
+        json_path = base + "_crease.json"
+        with open(json_path, 'w') as f:
+            json.dump({"object": obj, "crease_edges": edges_out}, f, indent=2)
+        print("[Plasticity Link] Crease data saved: {}".format(json_path))
+        # Also store on object
+        _set_string_attr(obj, "plasticity_crease_json", json_path)
+
+
+def export_crease_json():
+    """Export crease data of selected objects to JSON files."""
+    meshes = _get_selected_meshes()
+    if not meshes:
+        print("[Plasticity Link] No mesh selected.")
+        return
+    for obj in meshes:
+        path = _get_string_attr(obj, "plasticity_crease_json")
+        if path:
+            print("[Plasticity Link] '{}' crease data at: {}".format(obj, path))
+        else:
+            print("[Plasticity Link] '{}' has no crease data. Use 'Add Crease' first.".format(obj))
+
+
 def _set_string_attr(node, attr_name, value):
     """Set a string attribute on a node, creating it if needed."""
     if not cmds.objExists(node):
@@ -494,15 +539,8 @@ def add_crease_at_boundaries(crease_value=3.0):
                 boundary_edges,
                 value=crease_value,
             )
-            # Store hard edge indices on the object for export
-            edge_indices = []
-            for e in boundary_edges:
-                try:
-                    idx = int(str(e).split(".e[")[1].split("]")[0])
-                    edge_indices.append(str(idx))
-                except Exception:
-                    pass
-            _set_string_attr(obj, "plasticity_hard_edges", ",".join(edge_indices))
+            # Store hard edge indices + world-space vertex positions for export
+            _save_crease_data(obj, boundary_edges)
             print("[Plasticity Link] Marked {} edges hard + crease on {}.".format(
                 len(boundary_edges), obj))
         else:

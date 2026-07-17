@@ -572,6 +572,10 @@ class UtilitiesTab(QtWidgets.QWidget):
         btn_remove_crease.clicked.connect(self._on_remove_crease)
         crease_layout.addWidget(btn_remove_crease, 2, 0, 1, 2)
 
+        btn_export_crease = QtWidgets.QPushButton("导出折痕数据 (JSON → Rhino)")
+        btn_export_crease.clicked.connect(self._on_export_crease)
+        crease_layout.addWidget(btn_export_crease, 3, 0, 1, 2)
+
         crease_section.addLayout(crease_layout)
         layout.addWidget(crease_section)
 
@@ -600,6 +604,10 @@ class UtilitiesTab(QtWidgets.QWidget):
     def _on_remove_crease(self):
         from . import operators
         operators.remove_crease_selected()
+
+    def _on_export_crease(self):
+        from . import operators
+        operators.export_crease_json()
 
 
 # ------------------------------------------------------------------
