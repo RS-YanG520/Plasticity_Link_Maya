@@ -310,7 +310,10 @@ class PlasticityClient:
             positions = item["positions"]
             vertex_count = len(positions) // 3
             message += struct.pack("<I", vertex_count)
-            message += struct.pack("<{}f".format(len(positions)), *positions)
+            # Use array('f') for 32-bit float packing (matches Blender's numpy.float32)
+            import array
+            pos_arr = array.array('f', positions)
+            message += pos_arr.tobytes()
 
             indices = item["indices"]
             sizes = item["sizes"]
@@ -318,10 +321,11 @@ class PlasticityClient:
             index_count = len(indices)
             message += struct.pack("<I", face_count)
             message += struct.pack("<I", index_count)
-            message += struct.pack("<{}I".format(index_count), *indices)
-            message += struct.pack("<{}I".format(face_count), *sizes)
+            import array
+            message += array.array('I', indices).tobytes()
+            message += array.array('I', sizes).tobytes()
 
-        # DEBUG: full hex dump for protocol comparison
+        # DEBUG: full hex dump + data check (note: last item's data)
         self._report("put_some: {}B, hex={}".format(len(message), message.hex()))
         await self.websocket.send(message)
 
