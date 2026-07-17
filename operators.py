@@ -464,6 +464,21 @@ def poly_to_subdiv_with_crease():
             print("[Plasticity Link] SubD conversion failed for '{}': {}".format(obj, e))
 
 
+def subd_to_polygons():
+    """Convert selected subdivision surfaces back to polygon meshes."""
+    sel = cmds.ls(sl=True, type="subdiv")
+    if not sel:
+        print("[Plasticity Link] No SubD surfaces selected.")
+        return
+
+    for obj in sel:
+        try:
+            result = cmds.convertSubdivToPolygons(obj)
+            print("[Plasticity Link] Converted SubD '{}' to polygon.".format(result[0] if result else "?"))
+        except Exception as e:
+            print("[Plasticity Link] SubD→Poly conversion failed for '{}': {}".format(obj, e))
+
+
 def smooth_mesh_preview_to_polygons():
     """Bake smooth mesh preview (key 3) into real polygons with crease preserved."""
     meshes = _get_selected_meshes()
@@ -474,23 +489,18 @@ def smooth_mesh_preview_to_polygons():
     for obj in meshes:
         try:
             cmds.select(obj, r=True)
-            # Try Maya's built-in smooth preview baking command
-            maya.mel.eval("ConvertSmoothPreviewToPolygons;")
-            print("[Plasticity Link] Baked smooth preview for '{}'.".format(obj))
-        except Exception:
-            # Fallback: polySmoothFace for simple subdivision
-            try:
-                cmds.polySmoothFace(
-                    obj,
-                    s=2,
-                    dv=5,
-                    c=0,
-                    khe=1,
-                    ch=0,
-                )
-                print("[Plasticity Link] Smoothed '{}' via polySmoothFace.".format(obj))
-            except Exception as e:
-                print("[Plasticity Link] Bake failed for '{}': {}".format(obj, e))
+            # Smooth the mesh preserving hard edges (basic subdivision)
+            cmds.polySmooth(
+                obj,
+                s=2,              # subdivision level
+                dv=5,             # OpenSubdiv Catmull-Clark
+                c=0,              # keep hard edges
+                khe=1,            # keep mesh border
+                ch=0,             # no construction history
+            )
+            print("[Plasticity Link] Smoothed '{}' via polySmooth.".format(obj))
+        except Exception as e:
+            print("[Plasticity Link] Bake failed for '{}': {}".format(obj, e))
 
 
 def remove_crease_selected():
