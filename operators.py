@@ -465,13 +465,22 @@ def auto_mark_edges():
 # Crease Operations
 # ------------------------------------------------------------------
 def add_crease_at_boundaries(crease_value=3.0):
-    """Split vertices at Plasticity face group boundaries for SubD creasing.
-
-    Since Plasticity's wire protocol only transmits vertex positions
-    (no edge/crease metadata), we physically detach boundary edges so
-    faces on either side have independent vertices. This forces any
-    SubD algorithm to keep those edges sharp.
+    """Mark edges as hard + crease. Supports manual edge selection AND
+    automatic Plasticity group boundary detection.
     """
+    # Priority 1: Manually selected edges
+    edge_sel = cmds.ls(sl=True, flatten=True)
+    edge_sel = [e for e in edge_sel if ".e[" in str(e)]
+    if edge_sel:
+        cmds.polySoftEdge(edge_sel, a=0, constructionHistory=False)
+        cmds.polyCrease(edge_sel, value=crease_value)
+        # Find parent object from edge name
+        obj = edge_sel[0].split(".")[0]
+        _save_crease_data(obj, edge_sel)
+        print("[Plasticity Link] Marked {} manually selected edges hard + crease.".format(len(edge_sel)))
+        return
+
+    # Priority 2: Auto-detect from Plasticity face groups or angle
     meshes = _get_selected_meshes()
     if not meshes:
         print("[Plasticity Link] 折痕: 未选中任何网格对象。")
