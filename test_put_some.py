@@ -6,8 +6,12 @@ import asyncio
 import struct
 import array
 
-from libs.websockets import client
-from libs.websockets.exceptions import ConnectionClosed
+try:
+    from Plasticity_Link_Maya.libs.websockets import client
+    from Plasticity_Link_Maya.libs.websockets.exceptions import ConnectionClosed
+except ImportError:
+    from libs.websockets import client
+    from libs.websockets.exceptions import ConnectionClosed
 
 SERVER = "localhost:8980"
 FILENAME = "Untitled"
