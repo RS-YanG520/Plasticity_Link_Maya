@@ -12,7 +12,6 @@ This script matches those positions to edges on the selected mesh.
 
 import rhinoscriptsyntax as rs
 import json
-import math
 
 MATCH_TOLERANCE = 0.01  # world units — how close positions must match
 
