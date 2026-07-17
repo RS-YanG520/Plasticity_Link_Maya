@@ -882,15 +882,12 @@ class SceneHandler:
         dag_path = sel_list.getDagPath(0)
         fn_mesh = om.MFnMesh(dag_path)
 
-        # Get world-space positions and convert Maya Y-up → Plasticity Z-up
-        # Plasticity uses Z-up; rotate -90° around X: X→X, Y→Z, Z→-Y
-        world_matrix = dag_path.inclusiveMatrix()
-        positions_raw = fn_mesh.getPoints(om.MSpace.kObject)
+        # Get world-space positions (MSpace.kWorld avoids manual matrix mult)
+        # Convert Maya Y-up → Plasticity Z-up: (X, Y, Z) → (X, Z, -Y)
+        positions_raw = fn_mesh.getPoints(om.MSpace.kWorld)
         positions = []
         for pt in positions_raw:
-            world_pt = pt * world_matrix
-            # Maya (X, Y, Z) → Plasticity (X, Z, -Y)
-            positions.extend([float(world_pt.x), float(world_pt.z), float(-world_pt.y)])
+            positions.extend([float(pt.x), float(pt.z), float(-pt.y)])
 
         # Get polygon connectivity
         indices = []
