@@ -446,8 +446,7 @@ def add_crease_at_boundaries(crease_value=3.0):
             cmds.polySoftEdge(boundary_edges, a=0, constructionHistory=False)
             cmds.polyCrease(
                 boundary_edges,
-                createHistory=False,
-                relative=False,
+                constructionHistory=False,
                 value=crease_value,
             )
             print("[Plasticity Link] Marked {} edges hard + crease on {}.".format(
