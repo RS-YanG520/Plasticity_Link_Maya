@@ -132,6 +132,47 @@ def _is_plasticity_mesh(obj):
 
 
 # ------------------------------------------------------------------
+# Standalone helpers (must be defined before SceneHandler uses them)
+# ------------------------------------------------------------------
+def _sanitize_name(name):
+    """Remove unsafe characters from Maya node names."""
+    return name.replace(":", "_").replace("|", "_").replace(".", "_")
+
+
+def _apply_normals(obj, normals):
+    """Apply vertex normals to a Maya mesh."""
+    if not obj or not cmds.objExists(obj):
+        return
+    shapes = cmds.listRelatives(obj, shapes=True, noIntermediate=True)
+    if not shapes:
+        return
+    mesh_shape = shapes[0]
+
+    sel_list = om.MSelectionList()
+    try:
+        sel_list.add(mesh_shape)
+    except Exception:
+        return
+
+    dag_path = sel_list.getDagPath(0)
+    fn_mesh = om.MFnMesh(dag_path)
+
+    num_vertices = len(normals) // 3
+    norm_array = om.MFloatVectorArray()
+    for i in range(num_vertices):
+        nx = float(normals[i * 3])
+        ny = float(normals[i * 3 + 1])
+        nz = float(normals[i * 3 + 2])
+        # Plasticity Z-up → Maya Y-up: (X, Y, Z) → (X, Z, -Y)
+        norm_array.append(om.MFloatVector(nx, nz, -ny))
+    vertex_list = om.MIntArray(list(range(num_vertices)))
+    try:
+        fn_mesh.setVertexNormals(norm_array, vertex_list)
+    except Exception:
+        pass
+
+
+# ------------------------------------------------------------------
 # SceneHandler
 # ------------------------------------------------------------------
 class SceneHandler:
@@ -1123,34 +1164,3 @@ def _build_face_data_with_splits(fn_mesh, positions, hard_edge_verts, send_opts)
     return indices, sizes, extended
 
 
-def _apply_normals(obj, normals):
-    """Apply vertex normals to a Maya mesh."""
-    if not obj or not cmds.objExists(obj):
-        return
-    shapes = cmds.listRelatives(obj, shapes=True, noIntermediate=True)
-    if not shapes:
-        return
-    mesh_shape = shapes[0]
-
-    sel_list = om.MSelectionList()
-    try:
-        sel_list.add(mesh_shape)
-    except Exception:
-        return
-
-    dag_path = sel_list.getDagPath(0)
-    fn_mesh = om.MFnMesh(dag_path)
-
-    num_vertices = len(normals) // 3
-    norm_array = om.MFloatVectorArray()
-    for i in range(num_vertices):
-        nx = float(normals[i * 3])
-        ny = float(normals[i * 3 + 1])
-        nz = float(normals[i * 3 + 2])
-        # Plasticity Z-up → Maya Y-up: (X, Y, Z) → (X, Z, -Y)
-        norm_array.append(om.MFloatVector(nx, nz, -ny))
-    vertex_list = om.MIntArray(list(range(num_vertices)))
-    try:
-        fn_mesh.setVertexNormals(norm_array, vertex_list)
-    except Exception:
-        pass
