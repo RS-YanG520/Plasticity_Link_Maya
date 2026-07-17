@@ -44,29 +44,76 @@ def _maya_main_window():
 # ------------------------------------------------------------------
 def install_shelf_button():
     """Create a shelf button to launch the Plasticity Link UI."""
-    current_shelf = mel.eval("$tmp = $gShelfTopLevel")
-    if not current_shelf:
-        current_shelf = mel.eval("$tmp = $gShelfCurrentTab")
+    # Check if our button already exists in any shelf
+    all_buttons = cmds.shelfButton("plasticity_link_btn", q=True, exists=True) or []
+    try:
+        if cmds.shelfButton("plasticity_link_btn", exists=True):
+            return "plasticity_link_btn"
+    except Exception:
+        pass
 
-    # Check if button already exists
-    existing = cmds.shelfLayout(current_shelf, q=True, childArray=True) or []
-    for btn in existing:
+    # Search for existing button by scanning shelves
+    gShelfTopLevel = mel.eval("$tmp = $gShelfTopLevel")
+    if not gShelfTopLevel:
+        print("[Plasticity Link] Could not find Maya shelf.")
+        return None
+
+    # Get all shelf tabs
+    try:
+        tab_names = cmds.shelfTabLayout(gShelfTopLevel, q=True, childArray=True)
+    except Exception:
+        tab_names = []
+
+    # Try each tab's shelf layout
+    for tab_name in (tab_names or []):
         try:
-            if cmds.shelfButton(btn, q=True, annotation=True) == PLUGIN_NAME:
-                return btn
+            tab_children = cmds.shelfTabLayout(tab_name, q=True, childArray=True) or []
+            shelf_layout = None
+            for child in tab_children:
+                if cmds.objectTypeUI(child) == "shelfLayout":
+                    shelf_layout = child
+                    break
+            if not shelf_layout:
+                continue
+            buttons = cmds.shelfLayout(shelf_layout, q=True, childArray=True) or []
+            for btn in buttons:
+                try:
+                    if cmds.shelfButton(btn, q=True, annotation=True) == PLUGIN_NAME:
+                        return btn
+                except Exception:
+                    continue
         except Exception:
             continue
 
-    # Use Maya's built-in network icon as default
-    icon = "render_network.png"
+    # Get the active tab's shelf layout for creating the button
+    try:
+        active_tab = cmds.shelfTabLayout(gShelfTopLevel, q=True, selectTab=True)
+    except Exception:
+        active_tab = tab_names[0] if tab_names else None
+
+    if not active_tab:
+        print("[Plasticity Link] Could not determine active shelf tab.")
+        return None
+
+    tab_children = cmds.shelfTabLayout(active_tab, q=True, childArray=True) or []
+    shelf_layout = None
+    for child in tab_children:
+        if cmds.objectTypeUI(child) == "shelfLayout":
+            shelf_layout = child
+            break
+
+    if not shelf_layout:
+        print("[Plasticity Link] Could not find shelf layout.")
+        return None
 
     btn = cmds.shelfButton(
+        "plasticity_link_btn",
         annotation=PLUGIN_NAME,
         label=SHELF_LABEL,
-        image=icon,
+        image="render_network.png",
         imageOverlayLabel=SHELF_LABEL[:4],
         command="from Plasticity_Link_Maya import main; main.show_ui()",
-        parent=current_shelf,
+        parent=shelf_layout,
     )
     print("[Plasticity Link] Shelf button installed.")
     return btn
@@ -195,15 +242,11 @@ def uninitialize():
     pkg._ui_instance = None
 
     # Remove shelf button
-    current_shelf = mel.eval("$tmp = $gShelfTopLevel")
-    if current_shelf:
-        existing = cmds.shelfLayout(current_shelf, q=True, childArray=True) or []
-        for btn in existing:
-            try:
-                if cmds.shelfButton(btn, q=True, annotation=True) == PLUGIN_NAME:
-                    cmds.deleteUI(btn)
-            except Exception:
-                pass
+    try:
+        if cmds.shelfButton("plasticity_link_btn", exists=True):
+            cmds.deleteUI("plasticity_link_btn")
+    except Exception:
+        pass
 
     # Remove menu
     if cmds.menu(MENU_NAME, exists=True):
