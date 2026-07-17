@@ -69,6 +69,17 @@ def _set_string_attr(node, attr_name, value):
     cmds.setAttr("{}.{}".format(node, attr_name), value, type="string")
 
 
+def _get_string_attr(node, attr_name):
+    """Get a string attribute value from a node."""
+    full_attr = "{}.{}".format(node, attr_name)
+    if not cmds.objExists(full_attr):
+        return None
+    try:
+        return cmds.getAttr(full_attr)
+    except Exception:
+        return None
+
+
 # ------------------------------------------------------------------
 # Helpers
 # ------------------------------------------------------------------
