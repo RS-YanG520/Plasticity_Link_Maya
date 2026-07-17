@@ -974,6 +974,8 @@ class SceneHandler:
         # Compute options based on UI send settings
         if send_opts.get("create_subd", True):
             options = KIND_SUBD
+            if send_opts.get("rounded_corners", True):
+                options |= (1 << 8)
             if send_opts.get("merge_patches", True):
                 options |= (1 << 9)
             if send_opts.get("interpolate_boundary", False):
@@ -1024,6 +1026,17 @@ class SceneHandler:
 
 
 _unit_scale = 1.0
+_transform_mode = "Plasticity"
+
+
+def set_transform_mode(mode):
+    """Set transform control mode: 'Plasticity' or 'Maya'."""
+    global _transform_mode
+    _transform_mode = mode
+
+
+def get_transform_mode():
+    return _transform_mode
 
 
 def set_unit_scale(value):

@@ -156,16 +156,18 @@ def _get_groups(obj):
 # ------------------------------------------------------------------
 _send_options = {
     "create_subd": True,
+    "rounded_corners": True,
     "merge_patches": True,
     "interpolate_boundary": False,
     "convert_yup_to_zup": True,
 }
 
 
-def set_send_options(create_subd=True, merge_patches=True, interpolate_boundary=False,
-                     convert_yup_to_zup=True):
+def set_send_options(create_subd=True, rounded_corners=True, merge_patches=True,
+                     interpolate_boundary=False, convert_yup_to_zup=True):
     """Set options for the next send_to_plasticity call."""
     _send_options["create_subd"] = create_subd
+    _send_options["rounded_corners"] = rounded_corners
     _send_options["merge_patches"] = merge_patches
     _send_options["interpolate_boundary"] = interpolate_boundary
     _send_options["convert_yup_to_zup"] = convert_yup_to_zup
@@ -325,26 +327,19 @@ def _facet_type_to_max_sides(facet_type):
 # ------------------------------------------------------------------
 # Selection Operations
 # ------------------------------------------------------------------
-def select_by_plasticity_face_id():
+def select_by_plasticity_face_id(select_fillets=False):
     """Select all faces belonging to the same Plasticity face group(s)
-    as the currently selected faces.
-
-    Maya: Operates on selected mesh components (faces) in component mode.
+    as the currently selected faces. If select_fillets, also include adjacent faces.
     """
     meshes = _get_selected_meshes()
     if not meshes:
-        print("[Plasticity Link] No mesh selected.")
         return
 
     for obj in meshes:
         face_ids = _get_face_ids(obj)
-        groups = _get_groups(obj)
-        if not face_ids or not groups:
+        if not face_ids:
             continue
 
-        # Get selected face indices
-        sel_faces = cmds.ls(sl=True, type="float3")
-        # In Maya component selection, faces are 'obj.f[i]'
         selected_indices = set()
         for comp in cmds.ls(sl=True, flatten=True):
             if ".f[" not in str(comp):
@@ -356,29 +351,46 @@ def select_by_plasticity_face_id():
                 continue
 
         if not selected_indices:
-            # Select all Plasticity faces
             shape = cmds.listRelatives(obj, shapes=True, noIntermediate=True)
             if shape:
                 num_faces = cmds.polyEvaluate(shape[0], face=True)
                 cmds.select(["{}.f[{}]".format(obj, i) for i in range(num_faces)], r=True)
             continue
 
-        # Find which face groups the selected faces belong to
         target_group_ids = set()
         for idx in selected_indices:
             if idx < len(face_ids):
                 target_group_ids.add(face_ids[idx])
 
-        # Select all faces that belong to those groups
-        new_selection = []
+        new_faces = set()
         for i, fid in enumerate(face_ids):
             if fid in target_group_ids:
-                new_selection.append("{}.f[{}]".format(obj, i))
+                new_faces.add(i)
 
-        if new_selection:
-            cmds.select(new_selection, r=True)
-            print("[Plasticity Link] Selected {} faces in {} group(s).".format(
-                len(new_selection), len(target_group_ids)))
+        # If fillets enabled, expand by one edge adjacency
+        if select_fillets:
+            expanded = set(new_faces)
+            for fi in list(new_faces):
+                edges = cmds.polyListComponentConversion(
+                    "{}.f[{}]".format(obj, fi), fromFace=True, toEdge=True)
+                edge_list = cmds.ls(edges, flatten=True)
+                for e in edge_list:
+                    adj_faces = cmds.polyListComponentConversion(e, fromEdge=True, toFace=True)
+                    adj_list = cmds.ls(adj_faces, flatten=True)
+                    for af in adj_list:
+                        try:
+                            afi = int(str(af).split(".f[")[1].split("]")[0])
+                            expanded.add(afi)
+                        except Exception:
+                            pass
+            new_faces = expanded
+
+        new_sel = ["{}.f[{}]".format(obj, i) for i in sorted(new_faces)]
+        if new_sel:
+            cmds.select(new_sel, r=True)
+            print("[Plasticity Link] Selected {} faces ({} groups{})".format(
+                len(new_sel), len(target_group_ids),
+                " + fillets" if select_fillets else ""))
 
 
 def select_plasticity_edge_boundaries():

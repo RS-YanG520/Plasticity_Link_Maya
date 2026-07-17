@@ -340,6 +340,7 @@ class MainTab(QtWidgets.QWidget):
         from . import operators
         operators.set_send_options(
             create_subd=self._send_subd_cb.isChecked(),
+            rounded_corners=self._send_rounded_cb.isChecked(),
             merge_patches=self._send_merge_cb.isChecked(),
             interpolate_boundary=self._send_interp_cb.isChecked(),
             convert_yup_to_zup=self._convert_yup_cb.isChecked(),
@@ -378,6 +379,28 @@ class RefacetTab(QtWidgets.QWidget):
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(4, 4, 4, 4)
         layout.setSpacing(4)
+
+        # Preset management
+        preset_section = CollapsibleSection("预设管理")
+        preset_layout = QtWidgets.QHBoxLayout()
+        self._preset_combo = QtWidgets.QComboBox()
+        self._preset_combo.setEditable(True)
+        self._refresh_presets()
+        preset_layout.addWidget(self._preset_combo)
+
+        btn_load = QtWidgets.QPushButton("加载")
+        btn_load.clicked.connect(self._on_load_preset)
+        preset_layout.addWidget(btn_load)
+
+        btn_save = QtWidgets.QPushButton("保存")
+        btn_save.clicked.connect(self._on_save_preset)
+        preset_layout.addWidget(btn_save)
+
+        btn_del = QtWidgets.QPushButton("删除")
+        btn_del.clicked.connect(self._on_delete_preset)
+        preset_layout.addWidget(btn_del)
+        preset_section.addLayout(preset_layout)
+        layout.addWidget(preset_section)
 
         basic = CollapsibleSection("基本设置")
         basic_grid = QtWidgets.QGridLayout()
@@ -501,6 +524,76 @@ class RefacetTab(QtWidgets.QWidget):
         from . import operators
         operators.refacet_selected(self._get_params())
 
+    def _refresh_presets(self):
+        from . import preferences
+        presets = preferences.load_refacet_presets()
+        self._preset_combo.clear()
+        for p in presets:
+            self._preset_combo.addItem(p.get("name", "Unnamed"))
+
+    def _on_load_preset(self):
+        name = self._preset_combo.currentText()
+        from . import preferences
+        presets = preferences.load_refacet_presets()
+        for p in presets:
+            if p.get("name") == name:
+                self._tolerance_spin.setValue(p.get("tolerance", 0.01))
+                self._angle_spin.setValue(p.get("angle", 0.45))
+                self._match_topology_cb.setChecked(p.get("match_topology", True))
+                self._rel_bbox_cb.setChecked(p.get("relative_to_bbox", True))
+                self._convex_cb.setChecked(p.get("convex_ngons_only", False))
+                if p.get("min_width_enabled"):
+                    self._min_width_cb.setChecked(True)
+                    self._min_width.setValue(p.get("min_width", 0))
+                if p.get("max_width_enabled"):
+                    self._max_width_cb.setChecked(True)
+                    self._max_width.setValue(p.get("max_width", 1))
+                print("[Plasticity Link] Loaded preset: {}".format(name))
+                return
+        print("[Plasticity Link] Preset not found: {}".format(name))
+
+    def _on_save_preset(self):
+        name = self._preset_combo.currentText().strip()
+        if not name:
+            print("[Plasticity Link] Enter a preset name.")
+            return
+        from . import preferences
+        presets = preferences.load_refacet_presets()
+        new_preset = {
+            "name": name,
+            "tolerance": self._tolerance_spin.value(),
+            "angle": self._angle_spin.value(),
+            "match_topology": self._match_topology_cb.isChecked(),
+            "relative_to_bbox": self._rel_bbox_cb.isChecked(),
+            "convex_ngons_only": self._convex_cb.isChecked(),
+            "min_width": self._min_width.value(),
+            "min_width_enabled": self._min_width_cb.isChecked(),
+            "max_width": self._max_width.value(),
+            "max_width_enabled": self._max_width_cb.isChecked(),
+        }
+        # Replace existing or append
+        replaced = False
+        for i, p in enumerate(presets):
+            if p.get("name") == name:
+                presets[i] = new_preset
+                replaced = True
+                break
+        if not replaced:
+            presets.append(new_preset)
+        preferences.save_refacet_presets(presets)
+        self._refresh_presets()
+        self._preset_combo.setCurrentText(name)
+        print("[Plasticity Link] Saved preset: {}".format(name))
+
+    def _on_delete_preset(self):
+        name = self._preset_combo.currentText()
+        from . import preferences
+        presets = preferences.load_refacet_presets()
+        presets = [p for p in presets if p.get("name") != name]
+        preferences.save_refacet_presets(presets)
+        self._refresh_presets()
+        print("[Plasticity Link] Deleted preset: {}".format(name))
+
     def _get_params(self):
         facet_type_map = {"三角面": "TRI", "四边面": "QUAD", "多边形": "NGON"}
         return {
@@ -595,7 +688,8 @@ class UtilitiesTab(QtWidgets.QWidget):
 
     def _on_select_faces(self):
         from . import operators
-        operators.select_by_plasticity_face_id()
+        operators.select_by_plasticity_face_id(
+            select_fillets=self._select_fillets_cb.isChecked())
 
     def _on_select_edges(self):
         from . import operators
@@ -892,6 +986,7 @@ class PreferencesTab(QtWidgets.QWidget):
         general_grid.addWidget(QtWidgets.QLabel("变换控制:"), 0, 0)
         self._transform_mode = QtWidgets.QComboBox()
         self._transform_mode.addItems(["Plasticity", "Maya"])
+        self._transform_mode.currentTextChanged.connect(self._on_transform_mode)
         general_grid.addWidget(self._transform_mode, 0, 1)
 
         general.addLayout(general_grid)
@@ -940,6 +1035,10 @@ class PlasticityLinkWidget(QtWidgets.QWidget):
     @property
     def main_tab(self):
         return self._main_tab
+
+    def _on_transform_mode(self, mode):
+        from . import handler
+        handler.set_transform_mode(mode)
 
     def update_status(self, message):
         self._bottom_label.setText(message)
