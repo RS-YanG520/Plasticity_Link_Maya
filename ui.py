@@ -504,6 +504,16 @@ class RefacetTab(QtWidgets.QWidget):
             "facet_tri_or_ngon": facet_type_map[self._facet_type_combo.currentText()],
             "match_topology": self._match_topology_cb.isChecked(),
             "relative_to_bbox": self._rel_bbox_cb.isChecked(),
+            # Advanced
+            "min_width": self._min_width.value() if self._min_width_cb.isChecked() else 0,
+            "max_width": self._max_width.value() if self._max_width_cb.isChecked() else 0,
+            "edge_chord_tolerance": self._edge_chord.value(),
+            "edge_angle_tolerance": self._edge_angle.value(),
+            "face_plane_tolerance": self._face_plane.value(),
+            "face_angle_tolerance": self._face_angle.value(),
+            "plane_angle": 0.1,
+            "convex_ngons_only": self._convex_cb.isChecked(),
+            "curve_chord_max": 0,
         }
 
 

@@ -302,13 +302,16 @@ def refacet_selected(params=None):
         filename=filename,
         plasticity_ids=ids,
         relative_to_bbox=params.get("relative_to_bbox", True),
-        curve_chord_tolerance=params.get("tolerance", 0.01),
-        curve_chord_angle=params.get("angle", 0.45),
-        surface_plane_tolerance=params.get("tolerance", 0.01),
-        surface_plane_angle=params.get("angle", 0.45),
+        curve_chord_tolerance=params.get("edge_chord_tolerance", params.get("tolerance", 0.01)),
+        curve_chord_angle=params.get("edge_angle_tolerance", params.get("angle", 0.45)),
+        surface_plane_tolerance=params.get("face_plane_tolerance", params.get("tolerance", 0.01)),
+        surface_plane_angle=params.get("face_angle_tolerance", params.get("angle", 0.45)),
         match_topology=params.get("match_topology", True),
         max_sides=_facet_type_to_max_sides(params.get("facet_tri_or_ngon", "TRI")),
         plane_angle=params.get("plane_angle", 0.1),
+        min_width=params.get("min_width", 0),
+        max_width=params.get("max_width", 0),
+        curve_chord_max=params.get("curve_chord_max", 0),
     )
     # Force Maya viewport refresh after refacet
     cmds.refresh(suspend=False)
