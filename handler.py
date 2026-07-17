@@ -488,16 +488,19 @@ class SceneHandler:
         dag_path = sel_list.getDagPath(0)
         fn_mesh = om.MFnMesh(dag_path)
 
-        # Set new vertices
+        # Build vertex list with -1 delimiters between polygons (Maya API convention)
+        vertex_list = om.MIntArray()
+        for i, count in enumerate(polygon_counts):
+            start = sum(polygon_counts[:i])
+            for j in range(count):
+                vertex_list.append(new_indices[start + j])
+            vertex_list.append(-1)  # Polygon terminator
+
         vert_array = om.MFloatPointArray()
         for vt in unique_verts:
             vert_array.append(om.MFloatPoint(vt[0], vt[1], vt[2]))
-        fn_mesh.setPoints(vert_array)
 
-        # Clear and rebuild polygons
-        poly_counts = om.MIntArray(polygon_counts)
-        poly_connects = om.MIntArray(new_indices)
-        fn_mesh.createInPlace(len(vert_array), len(poly_counts), poly_connects, poly_counts)
+        fn_mesh.createInPlace(len(vert_array), len(polygon_counts), vertex_list)
 
         # Set normals if provided
         if normals is not None and len(normals) > 0:
