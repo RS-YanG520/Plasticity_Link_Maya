@@ -378,7 +378,7 @@ class SceneHandler:
         transform_name = list(new_transforms)[0].split("|")[-1]
 
         # Rename to target name
-        transform_name = cmds.rename(transform_name, name)
+        transform_name = cmds.rename(transform_name, _sanitize_name(name))
 
         # Set normals (keep locked for CAD shading accuracy)
         if normals is not None and len(normals) > 0:
@@ -391,7 +391,7 @@ class SceneHandler:
                          ",".join(map(str, face_ids)) if face_ids else "")
 
         # Rename to the requested name
-        transform_name = cmds.rename(transform_name, name)
+        transform_name = cmds.rename(transform_name, _sanitize_name(name))
         return transform_name
 
     def _update_mesh(self, obj, object_type, version, name, verts, indices,
@@ -442,7 +442,7 @@ class SceneHandler:
 
         # Rename
         if cmds.objExists(obj):
-            obj = cmds.rename(obj, name)
+            obj = cmds.rename(obj, _sanitize_name(name))
         _set_int_attr(obj, _PLASTICITY_VERSION_ATTR, version)
 
         return obj
