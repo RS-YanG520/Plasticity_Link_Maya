@@ -621,14 +621,21 @@ class PlasticityClient:
         message_type = MessageType(msg_val)
         offset += 4
         if message_type == MessageType.DELETE_1:
-            num_objects = int.from_bytes(view[:4], 'little')
+            num_objects = int.from_bytes(view[offset:offset + 4], 'little')
             offset += 4
             transaction["delete"].extend(
                 _read_int32_list(view, offset, num_objects))
         elif message_type == MessageType.ADD_1:
-            transaction["add"].extend(decode_objects(view[4:]))
+            try:
+                transaction["add"].extend(decode_objects(view[4:]))
+            except Exception as e:
+                self._report("ADD_1 decode error: {}".format(e))
         elif message_type == MessageType.UPDATE_1:
-            transaction["update"].extend(decode_objects(view[4:]))
+            try:
+                transaction["update"].extend(decode_objects(view[4:]))
+            except Exception as e:
+                self._report("UPDATE_1 decode error: {}".format(e))
+        # MOVE_1, ATTRIBUTE_1: silently ignore (SubD-related metadata)
 
     # ------------------------------------------------------------------
     # Disconnect
