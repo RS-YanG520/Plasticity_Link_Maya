@@ -58,20 +58,40 @@ def show_dockable_window():
         cmds.workspaceControl(workspace_control, e=True, visible=True)
         return
 
-    # Build the Qt widget
+    # Build the Qt widget BEFORE creating workspaceControl
     _ui_widget = PlasticityLinkWidget(parent=_maya_main_window())
     _ui_widget.setObjectName("plasticity_link_widget")
 
+    # Create workspaceControl
     cmds.workspaceControl(
         workspace_control,
         label="Plasticity Link Maya",
         retain=False,
         floating=True,
-        initialWidth=360,
-        initialHeight=650,
+        initialWidth=370,
+        initialHeight=680,
         widthProperty="free",
     )
     _dock_window = workspace_control
+
+    # Embed the Qt widget into the workspace control
+    try:
+        import maya.OpenMayaUI as omui
+        from PySide2 import QtWidgets
+        from shiboken2 import wrapInstance
+
+        ws_ptr = omui.MQtUtil.findControl(workspace_control)
+        if ws_ptr:
+            ws_widget = wrapInstance(int(ws_ptr), QtWidgets.QWidget)
+            ws_widget.setContentsMargins(0, 0, 0, 0)
+            # Find or create the layout
+            if ws_widget.layout() is None:
+                layout = QtWidgets.QVBoxLayout(ws_widget)
+                layout.setContentsMargins(0, 0, 0, 0)
+                layout.setSpacing(0)
+            ws_widget.layout().addWidget(_ui_widget)
+    except Exception as e:
+        print("[Plasticity Link] Failed to embed widget: {}".format(e))
 
 
 # ------------------------------------------------------------------
