@@ -463,6 +463,44 @@ def poly_to_subdiv_with_crease():
             print("[Plasticity Link] SubD conversion failed for '{}': {}".format(obj, e))
 
 
+def bake_crease_and_send():
+    """Bake crease into geometry: SubD→Poly, then send to Plasticity."""
+    meshes = _get_selected_meshes()
+    if not meshes:
+        print("[Plasticity Link] No mesh objects selected.")
+        return
+
+    baked = []
+    for obj in meshes:
+        shapes = cmds.listRelatives(obj, shapes=True, noIntermediate=True)
+        if not shapes:
+            continue
+        try:
+            # Step 1: Convert to SubD with crease preserved
+            result = cmds.polyToSubdiv(
+                shapes[0],
+                ap=1,
+                aut=1,
+                maxPolyCount=1000,
+                maxEdgesPerVert=32,
+            )
+            subd_name = result[0] if result else None
+            if not subd_name:
+                continue
+
+            # Step 2: Convert SubD back to polygons (crease is now baked into geometry)
+            poly_result = cmds.convertSubdivToPolygons(subd_name)
+            if poly_result:
+                baked.append(poly_result[0])
+                print("[Plasticity Link] Baked crease for '{}' → '{}'".format(obj, poly_result[0]))
+        except Exception as e:
+            print("[Plasticity Link] Crease bake failed for '{}': {}".format(obj, e))
+
+    if baked:
+        cmds.select(baked, r=True)
+        send_to_plasticity()
+
+
 def subd_to_polygons():
     """Convert selected subdivision surfaces back to polygon meshes."""
     sel = cmds.ls(sl=True, type="subdiv")

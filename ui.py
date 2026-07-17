@@ -580,6 +580,10 @@ class UtilitiesTab(QtWidgets.QWidget):
         btn_subd_to_poly.clicked.connect(self._on_subd_to_poly)
         crease_layout.addWidget(btn_subd_to_poly, 5, 0, 1, 2)
 
+        btn_bake_crease = QtWidgets.QPushButton("烘焙折痕到几何 (SubD→Poly→发送)")
+        btn_bake_crease.clicked.connect(self._on_bake_crease)
+        crease_layout.addWidget(btn_bake_crease, 6, 0, 1, 2)
+
         crease_section.addLayout(crease_layout)
         layout.addWidget(crease_section)
 
@@ -616,6 +620,10 @@ class UtilitiesTab(QtWidgets.QWidget):
     def _on_subd_to_poly(self):
         from . import operators
         operators.subd_to_polygons()
+
+    def _on_bake_crease(self):
+        from . import operators
+        operators.bake_crease_and_send()
 
 
 # ------------------------------------------------------------------
