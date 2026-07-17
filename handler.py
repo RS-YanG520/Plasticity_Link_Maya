@@ -399,86 +399,73 @@ class SceneHandler:
                             normals, groups, face_ids):
         """Update mesh with variable-sized polygons (refacet result).
 
-        Args:
-            faces: list mapping loop_index -> polygon_index.
-            verts, indices, normals, groups, face_ids: standard Plasticity data.
+        Uses the same before/after transform tracking as _create_mesh
+        to reliably find the new mesh after MFnMesh.create().
         """
-        shapes = cmds.listRelatives(obj, shapes=True, noIntermediate=True)
-        if not shapes:
-            self.report({'ERROR'}, "No mesh shape found for {}".format(obj))
+        if not obj or not cmds.objExists(obj):
             return
 
-        mesh_shape = shapes[0]
+        # Track transforms before creating new mesh
+        before_transforms = set(cmds.ls(type="transform", long=True))
 
-        # Convert from Blender format to Maya polygonCounts/polygonConnects
-        # faces[] maps loop_index -> polygon_index
+        # Convert from Blender format to Maya polygonCounts
         if faces is not None and len(faces) > 0:
             polygon_counts = _compute_polygon_counts(faces)
         else:
-            # All triangles
             polygon_counts = [3] * (len(indices) // 3)
 
-        polygon_connects = [int(i) for i in indices]
-
-        # Deduplicate vertices for cleaner topology (pure Python)
-        # Plasticity Z-up → Maya Y-up: (X, Y, Z) → (X, Z, -Y)
-        verts_2d = [(verts[i * 3], verts[i * 3 + 2], -verts[i * 3 + 1])
-                     for i in range(len(verts) // 3)]
+        # Deduplicate vertices with Plasticity Z-up → Maya Y-up conversion
         seen = {}
         unique_verts = []
         inv_map = []
-        for vt in verts_2d:
-            key = (round(vt[0], 6), round(vt[1], 6), round(vt[2], 6))
+        for i in range(len(verts) // 3):
+            x = float(verts[i * 3])
+            y = float(verts[i * 3 + 1])
+            z = float(verts[i * 3 + 2])
+            # Plasticity Z-up → Maya Y-up: (X, Y, Z) → (X, Z, -Y)
+            mx, my, mz = x, z, -y
+            key = (round(mx, 6), round(my, 6), round(mz, 6))
             if key not in seen:
                 seen[key] = len(unique_verts)
-                unique_verts.append(vt)
+                unique_verts.append((mx, my, mz))
             inv_map.append(seen[key])
         new_indices = [inv_map[i] for i in indices]
 
-        # Get existing mesh and rebuild
-        sel_list = om.MSelectionList()
-        sel_list.add(mesh_shape)
-        mesh_dep = sel_list.getDependNode(0)
+        # Build MFnMesh data
+        vert_array = om.MFloatPointArray()
+        for vt in unique_verts:
+            vert_array.append(om.MFloatPoint(vt[0], vt[1], vt[2]))
+        poly_counts = om.MIntArray(polygon_counts)
+        poly_connects = om.MIntArray(new_indices)
 
-        # Create new mesh data
-        vert_array_new = om.MFloatPointArray()
-        for pt in unique_verts:
-            vert_array_new.append(om.MFloatPoint(float(pt[0]), float(pt[1]), float(pt[2])))
-        poly_counts_new = om.MIntArray(polygon_counts)
-        poly_connects_new = om.MIntArray(new_indices)
+        # Create new mesh
+        fn_mesh = om.MFnMesh()
+        mesh_obj = fn_mesh.create(vert_array, poly_counts, poly_connects)
 
-        fn_mesh_new = om.MFnMesh()
-        new_mesh_obj = fn_mesh_new.create(vert_array_new, poly_counts_new, poly_connects_new)
+        # Find the new transform and rename
+        after_transforms = set(cmds.ls(type="transform", long=True))
+        new_transforms = after_transforms - before_transforms
+        if not new_transforms:
+            self.report({'ERROR'}, "Refacet: no new transform created")
+            return
 
-        # Replace the shape's mesh data
-        # We do this by duplicating the transform and swapping shape references
-        # Simpler: just create a new mesh and reassign
-        parent = cmds.listRelatives(mesh_shape, parent=True, fullPath=True)
-        if parent:
-            parent_name = parent[0].split("|")[-1] if parent[0].startswith("|") else parent[0]
-        else:
-            parent_name = obj
+        new_transform = list(new_transforms)[0].split("|")[-1]
 
-        # Store metadata
-        old_groups = _get_string_attr(parent_name, _PLASTICITY_GROUPS_ATTR) or ""
-        old_face_ids = _get_string_attr(parent_name, _PLASTICITY_FACE_IDS_ATTR) or ""
+        # Delete old object, rename new to match
+        old_name = obj
+        cmds.delete(old_name)
+        final_name = cmds.rename(new_transform, old_name)
 
-        # Delete old mesh and create new
-        new_mesh_name = om.MFnDependencyNode(new_mesh_obj).name()
-        new_transform = cmds.listRelatives(new_mesh_name, parent=True, fullPath=True)
-        if new_transform:
-            new_transform_name = new_transform[0].split("|")[-1] if new_transform[0].startswith("|") else new_transform[0]
-        else:
-            new_transform_name = parent_name
+        # Restore Plasticity metadata
+        _set_int_attr(final_name, _PLASTICITY_ID_ATTR,
+                      _get_int_attr(old_name, _PLASTICITY_ID_ATTR) or 0)
+        _set_int_attr(final_name, _PLASTICITY_VERSION_ATTR, version)
 
-        cmds.delete(parent_name)
-        final_name = cmds.rename(new_transform_name, obj)
-
-        # Restore metadata
+        # Store face group data
         _set_string_attr(final_name, _PLASTICITY_GROUPS_ATTR,
-                         ",".join(map(str, groups)) if groups else old_groups)
+                         ",".join(map(str, groups)) if groups else "")
         _set_string_attr(final_name, _PLASTICITY_FACE_IDS_ATTR,
-                         ",".join(map(str, face_ids)) if face_ids else old_face_ids)
+                         ",".join(map(str, face_ids)) if face_ids else "")
 
         if normals is not None and len(normals) > 0:
             _apply_normals(final_name, normals)
