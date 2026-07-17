@@ -124,21 +124,19 @@ def install_shelf_button():
 # ------------------------------------------------------------------
 def install_menu():
     """Add Plasticity Link menu to the Maya main window."""
-    main_window = _maya_main_window()
-    if not main_window:
-        return
-
-    # Check if menu already exists
-    menu_path = "MayaWindow|{}".format(MENU_NAME)
     if cmds.menu(MENU_NAME, exists=True):
-        cmds.deleteUI(menu_path)
+        cmds.deleteUI(MENU_NAME)
 
-    cmds.menu(
-        MENU_NAME,
-        label="Plasticity",
-        parent=mel.eval("$tmp = $gMainWindow"),
-        tearOff=True,
-    )
+    try:
+        cmds.menu(
+            MENU_NAME,
+            label="Plasticity",
+            parent="MayaWindow",
+            tearOff=True,
+        )
+    except Exception:
+        print("[Plasticity Link] Menu already exists or could not create — skipping.")
+        return
     cmds.menuItem(
         label="Open Plasticity Link Panel...",
         command="from Plasticity_Link_Maya import main; main.show_ui()",
