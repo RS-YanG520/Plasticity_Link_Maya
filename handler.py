@@ -1023,14 +1023,18 @@ class SceneHandler:
 
 
 
+_unit_scale = 1.0
+
+
+def set_unit_scale(value):
+    """Set the unit scale for incoming Plasticity meshes."""
+    global _unit_scale
+    _unit_scale = float(value)
+
+
 def _get_unit_scale():
-    """Read unit scale from the plasticity_settings node or default to 1.0."""
-    if cmds.objExists("plasticity_settings"):
-        try:
-            return cmds.getAttr("plasticity_settings.unit_scale")
-        except Exception:
-            pass
-    return 1.0
+    """Read the stored unit scale."""
+    return _unit_scale
 
 
 def _compute_polygon_counts(faces):

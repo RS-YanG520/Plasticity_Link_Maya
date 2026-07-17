@@ -259,6 +259,7 @@ class MainTab(QtWidgets.QWidget):
         self._scale_spin.setValue(1.0)
         self._scale_spin.setSingleStep(0.01)
         self._scale_spin.setDecimals(4)
+        self._scale_spin.valueChanged.connect(self._on_scale_changed)
         scale_row.addWidget(self._scale_spin)
         layout.addLayout(scale_row)
 
@@ -329,6 +330,10 @@ class MainTab(QtWidgets.QWidget):
             client.list_visible()
         else:
             client.list_all()
+
+    def _on_scale_changed(self, value):
+        from . import handler
+        handler.set_unit_scale(value)
 
     def _on_send(self):
         """发送选中对象到 Plasticity。"""
