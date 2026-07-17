@@ -1185,23 +1185,14 @@ def _build_face_data_with_splits(fn_mesh, positions, hard_edge_verts, send_opts)
             key = (v, poly_idx)
             indices.append(split_map.get(key, v))
 
-    # Extend positions array with duplicates at identical positions
-    convert = send_opts.get("convert_yup_to_zup", True)
+    # Extend positions with duplicates (same position = hard edge in SubD)
+    # Positions are ALREADY in target coordinate space — do NOT re-convert
     extended = list(positions)
-    # Map new indices to position values
-    idx_to_pos = {}
-    for (orig_v, _), new_idx in split_map.items():
-        if new_idx not in idx_to_pos:
-            px = positions[orig_v * 3]
-            py = positions[orig_v * 3 + 1]
-            pz = positions[orig_v * 3 + 2]
-            idx_to_pos[new_idx] = (px, py, pz)
-    for new_idx in sorted(idx_to_pos.keys()):
-        px, py, pz = idx_to_pos[new_idx]
-        if convert:
-            extended.extend([px, -pz, py])
-        else:
-            extended.extend([px, py, pz])
+    for (orig_v, _), new_idx in sorted(split_map.items(), key=lambda x: x[1]):
+        px = positions[orig_v * 3]
+        py = positions[orig_v * 3 + 1]
+        pz = positions[orig_v * 3 + 2]
+        extended.extend([px, py, pz])
 
     return indices, sizes, extended
 
