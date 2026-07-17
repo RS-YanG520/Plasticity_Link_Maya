@@ -285,44 +285,42 @@ class SceneHandler:
 
         Args:
             name: Mesh name.
-            verts: numpy float32 array of shape (N*3,).
-            indices: numpy int32 array of shape (M,) — 3 per triangle.
-            normals: numpy float32 array of shape (N*3,).
+            verts: list of float32 (N*3).
+            indices: list of int32 (M) — 3 per triangle.
+            normals: list of float32 (N*3).
             groups: list of int pairs [start, count, ...].
             face_ids: list of int face IDs.
 
         Returns:
             Maya transform node name.
         """
-        # Build MFnMesh data
         num_vertices = len(verts) // 3
         num_polygons = len(indices) // 3
 
-        vert_array = om.MFloatPointArray()
+        # Build point list
+        points = []
         for i in range(num_vertices):
-            vert_array.append(om.MFloatPoint(
-                float(verts[i * 3]),
-                float(verts[i * 3 + 1]),
-                float(verts[i * 3 + 2]),
-            ))
+            points.extend([verts[i * 3], verts[i * 3 + 1], verts[i * 3 + 2]])
 
-        poly_counts = om.MIntArray([3] * num_polygons)
-        poly_connects = om.MIntArray()
-        for idx in indices:
-            poly_connects.append(int(idx))
+        # Build face vertex list (Maya uses flat list of vertex indices per face)
+        face_verts = []
+        face_counts = []
+        for poly_idx in range(num_polygons):
+            base = poly_idx * 3
+            face_verts.append(int(indices[base]))
+            face_verts.append(int(indices[base + 1]))
+            face_verts.append(int(indices[base + 2]))
+            face_counts.append(3)
 
-        # Create mesh (MFnMesh.create returns the new MObject)
-        fn_mesh = om.MFnMesh()
-        mesh_obj = fn_mesh.create(vert_array, poly_counts, poly_connects)
-
-        # Get the parent transform via the DAG path
-        dag_node = om.MFnDagNode(mesh_obj)
-        parent_obj = dag_node.parent(0)  # First parent
-        fn_parent = om.MFnDependencyNode(parent_obj)
-        transform_name = fn_parent.name()
-        # Strip namespace for simplicity
-        if ":" in transform_name:
-            transform_name = transform_name.split(":")[-1]
+        # Use cmds.polyCreateFacet which returns [transform, shape]
+        result = cmds.polyCreateFacet(
+            name=name,
+            point=points,
+            faceVertexCount=face_counts,
+            faceVertexIndex=face_verts,
+            constructionHistory=False,
+        )
+        transform_name = result[0]
 
         # Set normals
         if normals is not None and len(normals) > 0:
@@ -820,7 +818,9 @@ class SceneHandler:
         for obj in members:
             if not cmds.objExists(obj):
                 continue
-            if obj not in allowed_set:
+            # Handle full DAG paths from set membership vs short names
+            short_name = obj.split("|")[-1] if "|" in obj else obj
+            if obj not in allowed_set and short_name not in allowed_set:
                 continue
             shapes = cmds.listRelatives(obj, shapes=True, noIntermediate=True)
             if not shapes:
@@ -851,14 +851,22 @@ class SceneHandler:
 
     def _extract_mesh_export_data(self, obj):
         """Extract positions, indices, sizes from a Maya mesh for export to Plasticity."""
+        if not obj or not cmds.objExists(obj):
+            return None
         shapes = cmds.listRelatives(obj, shapes=True, noIntermediate=True)
         if not shapes:
             return None
 
         mesh_shape = shapes[0]
+        # Use the full shape path for MSelectionList
+        try:
+            shape_full_path = cmds.ls(mesh_shape, long=True)[0]
+        except Exception:
+            shape_full_path = mesh_shape
+
         sel_list = om.MSelectionList()
         try:
-            sel_list.add(mesh_shape)
+            sel_list.add(shape_full_path)
         except Exception:
             return None
 
@@ -883,12 +891,15 @@ class SceneHandler:
             for v in poly_verts:
                 indices.append(int(v))
 
-        return {
+        result = {
             "options": KIND_MESH,
             "positions": list(positions),
             "indices": list(indices),
             "sizes": list(sizes),
         }
+        print("[Plasticity Link] Export mesh '{}': {} verts, {} faces, {} indices".format(
+            obj, len(positions) // 3, num_polygons, len(indices)))
+        return result
 
     # ------------------------------------------------------------------
     # Helpers
@@ -964,6 +975,8 @@ def _compute_polygon_counts(faces):
 
 def _apply_normals(obj, normals):
     """Apply vertex normals to a Maya mesh."""
+    if not obj or not cmds.objExists(obj):
+        return
     shapes = cmds.listRelatives(obj, shapes=True, noIntermediate=True)
     if not shapes:
         return
