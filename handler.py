@@ -456,7 +456,7 @@ class SceneHandler:
 
         # Update normals (keep locked for CAD shading accuracy)
         if normals is not None and len(normals) > 0:
-            _apply_normals(obj, normals)
+            self._set_mesh_normals(obj, normals)
 
         # Rename
         if cmds.objExists(obj):
@@ -546,7 +546,7 @@ class SceneHandler:
                          ",".join(map(str, face_ids)) if face_ids else "")
 
         if normals is not None and len(normals) > 0:
-            _apply_normals(final_name, normals)
+            self._set_mesh_normals(final_name, normals)
             # Unlock normals so user can edit the mesh freely
             try:
                 cmds.polyNormalPerVertex(final_name, unFreezeNormal=True)
