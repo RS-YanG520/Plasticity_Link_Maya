@@ -314,11 +314,13 @@ def select_plasticity_edge_boundaries():
     """Select edges at the boundaries between Plasticity face groups."""
     meshes = _get_selected_meshes()
     if not meshes:
+        print("[Plasticity Link] 折痕: 未选中任何网格对象。")
         return
 
     for obj in meshes:
         face_ids = _get_face_ids(obj)
         if not face_ids:
+            print("[Plasticity Link] 折痕: '{}' 没有 Plasticity 面组数据，跳过。".format(obj))
             continue
 
         shapes = cmds.listRelatives(obj, shapes=True, noIntermediate=True)
@@ -353,11 +355,13 @@ def auto_mark_edges():
     """Mark edges at Plasticity group boundaries as hard edges."""
     meshes = _get_selected_meshes()
     if not meshes:
+        print("[Plasticity Link] 折痕: 未选中任何网格对象。")
         return
 
     for obj in meshes:
         face_ids = _get_face_ids(obj)
         if not face_ids:
+            print("[Plasticity Link] 折痕: '{}' 没有 Plasticity 面组数据，跳过。".format(obj))
             continue
 
         shapes = cmds.listRelatives(obj, shapes=True, noIntermediate=True)
@@ -405,11 +409,13 @@ def add_crease_at_boundaries(crease_value=3.0):
     """
     meshes = _get_selected_meshes()
     if not meshes:
+        print("[Plasticity Link] 折痕: 未选中任何网格对象。")
         return
 
     for obj in meshes:
         face_ids = _get_face_ids(obj)
         if not face_ids:
+            print("[Plasticity Link] 折痕: '{}' 没有 Plasticity 面组数据，跳过。".format(obj))
             continue
 
         shapes = cmds.listRelatives(obj, shapes=True, noIntermediate=True)
