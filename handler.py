@@ -783,8 +783,7 @@ class SceneHandler:
             self._prepare(filename)
 
             total = len(plasticity_ids)
-            if total:
-                self._update_status_text("Progress: 0% (Refacet 0/{})".format(total), force=True)
+            refaceted = []
 
             for i in range(total):
                 pid = plasticity_ids[i]
@@ -798,19 +797,18 @@ class SceneHandler:
 
                 obj = self.files[filename][PlasticityIdUniquenessScope.ITEM].get(pid)
                 if obj and cmds.objExists(obj):
-                    self._update_mesh_ngons(obj, ver, face, pos, idx, norm, grp, fid)
-            # Force viewport refresh for live refacet
-            cmds.refresh(suspend=False)
+                    obj = self._update_mesh_ngons(obj, ver, face, pos, idx, norm, grp, fid)
+                    if obj:
+                        self.files[filename][PlasticityIdUniquenessScope.ITEM][pid] = obj
+                        refaceted.append(obj)
 
-            if total:
-                    pct = int(((i + 1) / total) * 100)
-                    self._update_status_text("Progress: {}% (Refacet {}/{})".format(
-                        pct, i + 1, total))
+            # Force viewport to show updated geometry
+            if refaceted:
+                cmds.select(refaceted, r=True)
+                cmds.refresh(suspend=False)
 
         finally:
             cmds.undoInfo(closeChunk=True)
-            if total:
-                self._update_status_text(None, force=True)
 
     def _filter_list_items_only_new(self, filename, add_items, update_items):
         """Filter to only include new mesh items not already in the scene."""
