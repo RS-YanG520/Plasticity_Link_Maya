@@ -188,9 +188,7 @@ class SceneHandler:
         self.client = None
         self.list_filter_ids = None
         self.list_only_new = False
-        self._status_min_interval = 1.0
-        self._last_status_time = 0.0
-        self._last_status_text = None
+        pass
 
     # ------------------------------------------------------------------
     # Reporting
@@ -199,25 +197,9 @@ class SceneHandler:
         print("[Plasticity Link] {}".format(message))
 
     def _update_status_text(self, text, force=False):
-        now = time.monotonic()
-        last_time = self._last_status_time
-        last_text = self._last_status_text
-        min_interval = self._status_min_interval
-        if not force:
-            if text == last_text:
-                return
-            if (now - last_time) < min_interval:
-                return
-        self._last_status_time = now
-        self._last_status_text = text
+        """Print status — avoids leftover progressWindow."""
         if text:
-            cmds.progressWindow(title="Plasticity Link", progress=0,
-                                status=text, isInterruptable=False)
-        else:
-            try:
-                cmds.progressWindow(endProgress=True)
-            except Exception:
-                pass
+            print("[Plasticity Link] {}".format(text))
 
     # ------------------------------------------------------------------
     # Lifecycle
