@@ -900,7 +900,7 @@ class SceneHandler:
                 indices.append(int(v))
 
         result = {
-            "options": KIND_MESH,
+            "options": KIND_SUBD | (1 << 9),  # SubD + merge_patches (Blender default)
             "positions": list(positions),
             "indices": list(indices),
             "sizes": list(sizes),
