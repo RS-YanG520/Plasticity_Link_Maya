@@ -405,6 +405,10 @@ class SceneHandler:
         if not obj or not cmds.objExists(obj):
             return
 
+        # Log before/after face count for density feedback
+        old_faces = cmds.polyEvaluate(obj, face=True) or 0
+        old_verts = cmds.polyEvaluate(obj, vertex=True) or 0
+
         # Track transforms before creating new mesh
         before_transforms = set(cmds.ls(type="transform", long=True))
 
@@ -473,6 +477,11 @@ class SceneHandler:
 
         if normals is not None and len(normals) > 0:
             _apply_normals(final_name, normals)
+
+        new_faces = cmds.polyEvaluate(final_name, face=True)
+        new_verts = cmds.polyEvaluate(final_name, vertex=True)
+        print("[Plasticity Link] Refacet done: {} → {} verts, {} → {} faces".format(
+            old_verts, new_verts, old_faces, new_faces))
 
         return final_name
 
