@@ -400,7 +400,7 @@ class SceneHandler:
 
         # Set normals (keep locked for CAD shading accuracy)
         if normals is not None and len(normals) > 0:
-            _set_mesh_normals(transform_name, normals)
+            self._set_mesh_normals(transform_name, normals)
 
         # Store face group data
         _set_string_attr(transform_name, _PLASTICITY_GROUPS_ATTR,
