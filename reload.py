@@ -18,15 +18,7 @@ def reload_plugin():
     except Exception:
         pass
 
-    # 2. 杀掉所有旧 scriptJob（防止 Live Refacet 等 timer 残留）
-    try:
-        import maya.cmds as cmds
-        for job in cmds.scriptJob(listJobs=True) or []:
-            cmds.scriptJob(kill=job, force=True)
-    except Exception:
-        pass
-
-    # 3. 一次性清理旧 .pyc 缓存
+    # 2. 一次性清理旧 .pyc 缓存
     base = os.path.dirname(os.path.abspath(__file__))
     for root, dirs, _files in os.walk(base):
         pycache = os.path.join(root, '__pycache__')
