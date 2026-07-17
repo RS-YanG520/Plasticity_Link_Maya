@@ -882,18 +882,31 @@ class SceneHandler:
         dag_path = sel_list.getDagPath(0)
         fn_mesh = om.MFnMesh(dag_path)
 
-        # DEBUG: hardcoded triangle to isolate Maya mesh extraction
-        positions = [0.0, 0.0, 0.0, 10.0, 0.0, 0.0, 0.0, 10.0, 0.0]
-        indices = [0, 1, 2]
-        sizes = [3]
+        # Get world-space positions and convert Maya Y-up → Plasticity Z-up
+        positions_raw = fn_mesh.getPoints(om.MSpace.kWorld)
+        positions = []
+        for pt in positions_raw:
+            # Maya (X, Y, Z) → Plasticity (X, Z, -Y)
+            positions.extend([float(pt.x), float(pt.z), float(-pt.y)])
+
+        # Get polygon connectivity
+        indices = []
+        sizes = []
+        num_polygons = fn_mesh.numPolygons
+        for poly_idx in range(num_polygons):
+            poly_verts = fn_mesh.getPolygonVertices(poly_idx)
+            sizes.append(len(poly_verts))
+            for v in poly_verts:
+                indices.append(int(v))
 
         result = {
             "options": KIND_MESH,
-            "positions": positions,
-            "indices": indices,
-            "sizes": sizes,
+            "positions": list(positions),
+            "indices": list(indices),
+            "sizes": list(sizes),
         }
-        print("[Plasticity Link] DEBUG: sending hardcoded triangle (3 verts, 1 face)")
+        print("[Plasticity Link] Export mesh '{}': {} verts, {} faces, {} indices".format(
+            obj, len(positions) // 3, num_polygons, len(indices)))
         return result
 
     # ------------------------------------------------------------------
