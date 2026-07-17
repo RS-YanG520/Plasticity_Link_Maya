@@ -55,11 +55,7 @@ def show_dockable_window():
 
     workspace_control = "PlasticityLinkMayaWC"
     if cmds.workspaceControl(workspace_control, exists=True):
-        if cmds.workspaceControl(workspace_control, q=True, visible=True):
-            # Already visible, just focus
-            pass
-        else:
-            cmds.workspaceControl(workspace_control, e=True, visible=True)
+        cmds.workspaceControl(workspace_control, e=True, visible=True)
         return
 
     # Build the Qt widget
@@ -74,14 +70,6 @@ def show_dockable_window():
         initialWidth=360,
         initialHeight=650,
         widthProperty="free",
-        uiScript="from Plasticity_Link_Maya.ui import get_dock_widget; "
-                 "widget = get_dock_widget(); "
-                 "import maya.OpenMayaUI as omui; "
-                 "from shiboken2 import wrapInstance; "
-                 "ptr = omui.MQtUtil.findControl(widget.objectName()); "
-                 "if ptr: "
-                 "    omui.MQtUtil.addWidgetToMayaLayout(int(ptr), "
-                 "        omui.MQtUtil.currentParent())",
     )
     _dock_window = workspace_control
 
