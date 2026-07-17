@@ -80,6 +80,7 @@ def ws_recv(sock):
     opcode = header[0] & 0x0F
     masked = header[1] & 0x80
     length = header[1] & 0x7F
+    print("    ws_recv: opcode={}, masked={}, len={}".format(opcode, bool(masked), length))
 
     if length == 126:
         length = struct.unpack(">H", sock.recv(2))[0]
@@ -133,7 +134,7 @@ def main():
     ws_send(sock, hs_msg)
     data, _ = ws_recv(sock)
     if data:
-        print("[1] Handshake response: {} bytes".format(len(data)))
+        print("[1] Handshake response: {} bytes, hex={}".format(len(data), data[:16].hex()))
 
     # 2. Subscribe (Blender always does this before put_some)
     sub_msg = build_message(23, 2)  # SUBSCRIBE_ALL_1
