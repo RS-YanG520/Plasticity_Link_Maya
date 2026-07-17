@@ -136,7 +136,11 @@ def _is_plasticity_mesh(obj):
 # ------------------------------------------------------------------
 def _sanitize_name(name):
     """Remove unsafe characters from Maya node names."""
-    return name.replace(":", "_").replace("|", "_").replace(".", "_")
+    import re
+    name = re.sub(r'[^A-Za-z0-9_\x80-￿]', '_', name)
+    if name and name[0].isdigit():
+        name = '_' + name
+    return name or '_'
 
 
 def _apply_normals(obj, normals):
@@ -1017,13 +1021,6 @@ class SceneHandler:
                 continue
         return ids
 
-
-# ------------------------------------------------------------------
-# Standalone Helpers
-# ------------------------------------------------------------------
-def _sanitize_name(name):
-    """Remove unsafe characters from Maya node names."""
-    return name.replace(":", "_").replace("|", "_").replace(".", "_")
 
 
 def _get_unit_scale():
