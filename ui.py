@@ -845,9 +845,6 @@ class PreferencesTab(QtWidgets.QWidget):
         self._transform_mode.addItems(["Plasticity", "Maya"])
         general_grid.addWidget(self._transform_mode, 0, 1)
 
-        self._auto_checker_cb = QtWidgets.QCheckBox("选中时自动赋予棋盘格纹理")
-        general_grid.addWidget(self._auto_checker_cb, 1, 0, 1, 2)
-
         general.addLayout(general_grid)
         layout.addWidget(general)
         layout.addStretch()
