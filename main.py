@@ -82,7 +82,6 @@ def install_shelf_button():
         print("[Plasticity Link] Shelf button installed.")
         return "plasticity_link_btn"
     except Exception as e:
-        print("[Plasticity Link] Shelf button skipped: {}".format(e))
         return None
 
 
@@ -190,7 +189,7 @@ def initialize():
     try:
         install_shelf_button()
     except Exception:
-        pass
+        pass  # Shelf button is optional
 
     try:
         install_menu()
