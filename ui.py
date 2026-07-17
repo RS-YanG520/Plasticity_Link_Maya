@@ -993,6 +993,10 @@ class PreferencesTab(QtWidgets.QWidget):
         layout.addWidget(general)
         layout.addStretch()
 
+    def _on_transform_mode(self, mode):
+        from . import handler
+        handler.set_transform_mode(mode)
+
 
 # ------------------------------------------------------------------
 # Main Widget with Tabs
@@ -1035,10 +1039,6 @@ class PlasticityLinkWidget(QtWidgets.QWidget):
     @property
     def main_tab(self):
         return self._main_tab
-
-    def _on_transform_mode(self, mode):
-        from . import handler
-        handler.set_transform_mode(mode)
 
     def update_status(self, message):
         self._bottom_label.setText(message)
