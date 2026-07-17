@@ -13,6 +13,7 @@ import os
 
 import maya.cmds as cmds
 import maya.api.OpenMaya as om
+import maya.mel
 
 
 # ------------------------------------------------------------------
@@ -437,6 +438,47 @@ def add_crease_at_boundaries(crease_value=3.0):
             )
             print("[Plasticity Link] Added crease (value={}) to {} edges on {}.".format(
                 crease_value, len(boundary_edges), obj))
+
+
+def poly_to_subdiv_with_crease():
+    """Convert selected polygon meshes to subdivision surfaces, preserving crease data."""
+    meshes = _get_selected_meshes()
+    if not meshes:
+        print("[Plasticity Link] No mesh objects selected.")
+        return
+
+    for obj in meshes:
+        shapes = cmds.listRelatives(obj, shapes=True, noIntermediate=True)
+        if not shapes:
+            continue
+        try:
+            cmds.polyToSubdiv(
+                shapes[0],
+                applyCrease=1,        # -ap 1: inherit polyCrease data
+                addPreservation=False,
+                aut=1,
+                maxPolyCount=1000,
+                maxEdgesPerVert=32,
+            )
+            print("[Plasticity Link] Converted '{}' to SubD with crease.".format(obj))
+        except Exception as e:
+            print("[Plasticity Link] SubD conversion failed for '{}': {}".format(obj, e))
+
+
+def smooth_mesh_preview_to_polygons():
+    """Bake smooth mesh preview (key 3) into real polygons with crease preserved."""
+    meshes = _get_selected_meshes()
+    if not meshes:
+        print("[Plasticity Link] No mesh objects selected.")
+        return
+
+    for obj in meshes:
+        cmds.select(obj, r=True)
+        try:
+            maya.mel.eval("smoothMeshPreviewToPolygons;")
+            print("[Plasticity Link] Baked smooth preview for '{}'.".format(obj))
+        except Exception as e:
+            print("[Plasticity Link] Bake failed for '{}': {}".format(obj, e))
 
 
 def remove_crease_selected():
