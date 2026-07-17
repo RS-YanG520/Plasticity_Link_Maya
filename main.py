@@ -44,79 +44,46 @@ def _maya_main_window():
 # ------------------------------------------------------------------
 def install_shelf_button():
     """Create a shelf button to launch the Plasticity Link UI."""
-    # Check if our button already exists in any shelf
-    all_buttons = cmds.shelfButton("plasticity_link_btn", q=True, exists=True) or []
+    # Already exists?
     try:
         if cmds.shelfButton("plasticity_link_btn", exists=True):
             return "plasticity_link_btn"
     except Exception:
         pass
 
-    # Search for existing button by scanning shelves
-    gShelfTopLevel = mel.eval("$tmp = $gShelfTopLevel")
-    if not gShelfTopLevel:
-        print("[Plasticity Link] Could not find Maya shelf.")
-        return None
-
-    # Get all shelf tabs
     try:
-        tab_names = cmds.shelfTabLayout(gShelfTopLevel, q=True, childArray=True)
-    except Exception:
-        tab_names = []
+        gShelfTopLevel = mel.eval("$tmp = $gShelfTopLevel")
+        if not gShelfTopLevel:
+            return None
 
-    # Try each tab's shelf layout
-    for tab_name in (tab_names or []):
-        try:
-            tab_children = cmds.shelfTabLayout(tab_name, q=True, childArray=True) or []
-            shelf_layout = None
-            for child in tab_children:
-                if cmds.objectTypeUI(child) == "shelfLayout":
-                    shelf_layout = child
-                    break
-            if not shelf_layout:
-                continue
-            buttons = cmds.shelfLayout(shelf_layout, q=True, childArray=True) or []
-            for btn in buttons:
-                try:
-                    if cmds.shelfButton(btn, q=True, annotation=True) == PLUGIN_NAME:
-                        return btn
-                except Exception:
-                    continue
-        except Exception:
-            continue
-
-    # Get the active tab's shelf layout for creating the button
-    try:
+        # Get selected tab name, then build full path
         active_tab = cmds.shelfTabLayout(gShelfTopLevel, q=True, selectTab=True)
-    except Exception:
-        active_tab = tab_names[0] if tab_names else None
+        full_tab = "{}|{}".format(gShelfTopLevel, active_tab)
+        tab_children = cmds.shelfTabLayout(full_tab, q=True, childArray=True) or []
 
-    if not active_tab:
-        print("[Plasticity Link] Could not determine active shelf tab.")
+        shelf_layout = None
+        for child in tab_children:
+            if cmds.objectTypeUI(child) == "shelfLayout":
+                shelf_layout = child
+                break
+
+        if not shelf_layout:
+            return None
+
+        cmds.shelfButton(
+            "plasticity_link_btn",
+            annotation=PLUGIN_NAME,
+            label=SHELF_LABEL,
+            image="render_network.png",
+            imageOverlayLabel=SHELF_LABEL[:4],
+            command="from Plasticity_Link_Maya import main; main.show_ui()",
+            parent=shelf_layout,
+        )
+        print("[Plasticity Link] Shelf button installed.")
+        return "plasticity_link_btn"
+    except Exception as e:
+        print("[Plasticity Link] Shelf button skipped: {}".format(e))
         return None
-
-    tab_children = cmds.shelfTabLayout(active_tab, q=True, childArray=True) or []
-    shelf_layout = None
-    for child in tab_children:
-        if cmds.objectTypeUI(child) == "shelfLayout":
-            shelf_layout = child
-            break
-
-    if not shelf_layout:
-        print("[Plasticity Link] Could not find shelf layout.")
-        return None
-
-    btn = cmds.shelfButton(
-        "plasticity_link_btn",
-        annotation=PLUGIN_NAME,
-        label=SHELF_LABEL,
-        image="render_network.png",
-        imageOverlayLabel=SHELF_LABEL[:4],
-        command="from Plasticity_Link_Maya import main; main.show_ui()",
-        parent=shelf_layout,
-    )
-    print("[Plasticity Link] Shelf button installed.")
-    return btn
 
 
 # ------------------------------------------------------------------
@@ -124,8 +91,11 @@ def install_shelf_button():
 # ------------------------------------------------------------------
 def install_menu():
     """Add Plasticity Link menu to the Maya main window."""
-    if cmds.menu(MENU_NAME, exists=True):
-        cmds.deleteUI(MENU_NAME)
+    try:
+        if cmds.menu(MENU_NAME, exists=True):
+            cmds.deleteUI(MENU_NAME)
+    except Exception:
+        pass
 
     try:
         cmds.menu(
@@ -134,8 +104,8 @@ def install_menu():
             parent="MayaWindow",
             tearOff=True,
         )
-    except Exception:
-        print("[Plasticity Link] Menu already exists or could not create — skipping.")
+    except Exception as e:
+        print("[Plasticity Link] Menu creation skipped: {}".format(e))
         return
     cmds.menuItem(
         label="Open Plasticity Link Panel...",
@@ -203,24 +173,29 @@ def show_ui():
 def initialize():
     """Initialize the Plasticity Link plugin.
 
-    Creates singletons for client and handler. Called automatically
-    on first import or can be called explicitly.
+    Creates singletons for client and handler.
     """
     from . import handler as handler_mod
     from . import client as client_mod
     import Plasticity_Link_Maya as pkg
 
-    # Create handler first, then client (client needs handler ref)
+    # Always create singletons first (critical path)
     scene_handler = handler_mod.SceneHandler()
     plasticity_client = client_mod.PlasticityClient(scene_handler)
-
-    # Store in package globals (plasticity_client/scene_handler defined in __init__.py as None)
     pkg.scene_handler = scene_handler
     pkg.plasticity_client = plasticity_client
     pkg._ui_instance = None
 
-    install_shelf_button()
-    install_menu()
+    # Non-critical: shelf button and menu are nice-to-have
+    try:
+        install_shelf_button()
+    except Exception:
+        pass
+
+    try:
+        install_menu()
+    except Exception:
+        pass
 
     print("[Plasticity Link] v{} initialized.".format(PLUGIN_VERSION))
 
