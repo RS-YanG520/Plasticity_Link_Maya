@@ -160,9 +160,12 @@ def send_to_plasticity():
         print("[Plasticity Link] No exportable mesh data found.")
         return False
 
+    print("[Plasticity Link] Sending to file '{}'...".format(filename))
     client.put_some(filename, export_data["groups"], export_data["items"])
     print("[Plasticity Link] Sent {} objects to Plasticity.".format(
         len(export_data["items"])))
+    # Auto-refresh to confirm — the sent model should come back from Plasticity
+    client.list_all()
     return True
 
 
