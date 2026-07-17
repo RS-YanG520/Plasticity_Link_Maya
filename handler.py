@@ -799,8 +799,10 @@ class SceneHandler:
                 obj = self.files[filename][PlasticityIdUniquenessScope.ITEM].get(pid)
                 if obj and cmds.objExists(obj):
                     self._update_mesh_ngons(obj, ver, face, pos, idx, norm, grp, fid)
+            # Force viewport refresh for live refacet
+            cmds.refresh(suspend=False)
 
-                if total:
+            if total:
                     pct = int(((i + 1) / total) * 100)
                     self._update_status_text("Progress: {}% (Refacet {}/{})".format(
                         pct, i + 1, total))

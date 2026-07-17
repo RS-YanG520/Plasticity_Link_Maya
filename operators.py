@@ -290,11 +290,13 @@ def refacet_selected(params=None):
             ids.append(pid)
 
     if not ids:
-        print("[Plasticity Link] No Plasticity objects selected.")
-        return False
+        return False  # Live Refacet: silently skip non-Plasticity objects
 
     if params is None:
         params = {}
+
+    if not ids:
+        return False
 
     client.refacet_some(
         filename=filename,
@@ -308,7 +310,8 @@ def refacet_selected(params=None):
         max_sides=_facet_type_to_max_sides(params.get("facet_tri_or_ngon", "TRI")),
         plane_angle=params.get("plane_angle", 0.1),
     )
-    print("[Plasticity Link] Refacet request sent for {} objects.".format(len(ids)))
+    # Force Maya viewport refresh after refacet
+    cmds.refresh(suspend=False)
     return True
 
 
