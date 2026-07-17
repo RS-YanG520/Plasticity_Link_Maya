@@ -19,13 +19,27 @@ from enum import Enum
 
 import maya.cmds as cmds
 import maya.utils
-import numpy as np
 
 from .libs.websockets import client
 from .libs.websockets.exceptions import (ConnectionClosed, InvalidURI,
                                          WebSocketException)
 
 max_size = 2 ** 32 - 1
+
+
+# ------------------------------------------------------------------
+# Pure-Python binary buffer readers (replaces numpy.frombuffer)
+# ------------------------------------------------------------------
+def _read_int32_list(view, offset, count):
+    """Read count of int32 from a memoryview at offset, return list."""
+    fmt = "<{}i".format(count)
+    return list(struct.unpack_from(fmt, view, offset))
+
+
+def _read_float32_list(view, offset, count):
+    """Read count of float32 from a memoryview at offset, return list."""
+    fmt = "<{}f".format(count)
+    return list(struct.unpack_from(fmt, view, offset))
 
 
 class MessageType(Enum):
@@ -499,30 +513,28 @@ class PlasticityClient:
             offset += 4
             num_face_facets = int.from_bytes(view[offset:offset + 4], 'little')
             offset += 4
-            face = np.frombuffer(view[offset:offset + num_face_facets * 4], dtype=np.int32)
+            face = _read_int32_list(view, offset, num_face_facets)
             offset += num_face_facets * 4
             num_positions = int.from_bytes(view[offset:offset + 4], 'little')
             offset += 4
-            position = np.frombuffer(view[offset:offset + num_positions * 4], dtype=np.float32)
+            position = _read_float32_list(view, offset, num_positions)
             offset += num_positions * 4
             num_index = int.from_bytes(view[offset:offset + 4], 'little')
             offset += 4
-            index = np.frombuffer(view[offset:offset + num_index * 4], dtype=np.int32)
+            index = _read_int32_list(view, offset, num_index)
             offset += num_index * 4
             num_normals = int.from_bytes(view[offset:offset + 4], 'little')
             offset += 4
-            normal = np.frombuffer(view[offset:offset + num_normals * 4], dtype=np.float32)
+            normal = _read_float32_list(view, offset, num_normals)
             offset += num_normals * 4
             num_groups = int.from_bytes(view[offset:offset + 4], 'little')
             offset += 4
-            group = np.frombuffer(view[offset:offset + num_groups * 4], dtype=np.int32)
+            group = _read_int32_list(view, offset, num_groups)
             offset += num_groups * 4
-            group = group.tolist()
             num_face_ids_data = int.from_bytes(view[offset:offset + 4], 'little')
             offset += 4
-            face_id = np.frombuffer(view[offset:offset + num_face_ids_data * 4], dtype=np.int32)
+            face_id = _read_int32_list(view, offset, num_face_ids_data)
             offset += num_face_ids_data * 4
-            face_id = face_id.tolist()
 
             plasticity_ids.append(plasticity_id)
             versions.append(version)
@@ -606,7 +618,7 @@ class PlasticityClient:
             num_objects = int.from_bytes(view[:4], 'little')
             offset += 4
             transaction["delete"].extend(
-                np.frombuffer(view[offset:offset + num_objects * 4], dtype=np.int32))
+                _read_int32_list(view, offset, num_objects))
         elif message_type == MessageType.ADD_1:
             transaction["add"].extend(decode_objects(view[4:]))
         elif message_type == MessageType.UPDATE_1:
@@ -696,30 +708,28 @@ def decode_object_data(view, offset):
     if object_type in (ObjectType.SOLID.value, ObjectType.SHEET.value):
         num_vertices = int.from_bytes(view[offset:offset + 4], 'little')
         offset += 4
-        vertices = np.frombuffer(view[offset:offset + num_vertices * 12], dtype=np.float32)
+        vertices = _read_float32_list(view, offset, num_vertices * 3)
         offset += num_vertices * 12
 
         num_faces = int.from_bytes(view[offset:offset + 4], 'little')
         offset += 4
-        faces = np.frombuffer(view[offset:offset + num_faces * 12], dtype=np.int32)
+        faces = _read_int32_list(view, offset, num_faces * 3)
         offset += num_faces * 12
 
         num_normals = int.from_bytes(view[offset:offset + 4], 'little')
         offset += 4
-        normals = np.frombuffer(view[offset:offset + num_normals * 12], dtype=np.float32)
+        normals = _read_float32_list(view, offset, num_normals * 3)
         offset += num_normals * 12
 
         num_groups = int.from_bytes(view[offset:offset + 4], 'little')
         offset += 4
-        groups = np.frombuffer(view[offset:offset + num_groups * 4], dtype=np.int32)
+        groups = _read_int32_list(view, offset, num_groups)
         offset += num_groups * 4
-        groups = groups.tolist()
 
         num_face_ids_data = int.from_bytes(view[offset:offset + 4], 'little')
         offset += 4
-        face_ids = np.frombuffer(view[offset:offset + num_face_ids_data * 4], dtype=np.int32)
+        face_ids = _read_int32_list(view, offset, num_face_ids_data)
         offset += num_face_ids_data * 4
-        face_ids = face_ids.tolist()
 
     return object_type, object_id, version_id, parent_id, material_id, \
         flags, name, vertices, faces, normals, offset, groups, face_ids

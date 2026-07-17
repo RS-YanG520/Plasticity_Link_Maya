@@ -13,7 +13,6 @@ import os
 
 import maya.cmds as cmds
 import maya.api.OpenMaya as om
-import numpy as np
 
 
 # ------------------------------------------------------------------

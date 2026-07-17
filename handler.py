@@ -15,7 +15,6 @@ import time
 
 import maya.cmds as cmds
 import maya.api.OpenMaya as om
-import numpy as np
 
 # ------------------------------------------------------------------
 # Constants
@@ -394,7 +393,7 @@ class SceneHandler:
         """Update mesh with variable-sized polygons (refacet result).
 
         Args:
-            faces: numpy array mapping loop_index -> polygon_index.
+            faces: list mapping loop_index -> polygon_index.
             verts, indices, normals, groups, face_ids: standard Plasticity data.
         """
         shapes = cmds.listRelatives(obj, shapes=True, noIntermediate=True)
@@ -414,10 +413,19 @@ class SceneHandler:
 
         polygon_connects = [int(i) for i in indices]
 
-        # Deduplicate vertices for cleaner topology
-        verts_2d = np.array(verts).reshape(-1, 3)
-        unique_verts, inverse = np.unique(verts_2d, axis=0, return_inverse=True)
-        new_indices = [int(inverse[i]) for i in indices]
+        # Deduplicate vertices for cleaner topology (pure Python)
+        verts_2d = [(verts[i * 3], verts[i * 3 + 1], verts[i * 3 + 2])
+                     for i in range(len(verts) // 3)]
+        seen = {}
+        unique_verts = []
+        inv_map = []
+        for vt in verts_2d:
+            key = (round(vt[0], 6), round(vt[1], 6), round(vt[2], 6))
+            if key not in seen:
+                seen[key] = len(unique_verts)
+                unique_verts.append(vt)
+            inv_map.append(seen[key])
+        new_indices = [inv_map[i] for i in indices]
 
         # Get existing mesh and rebuild
         sel_list = om.MSelectionList()
@@ -874,9 +882,9 @@ class SceneHandler:
 
         return {
             "options": KIND_MESH,
-            "positions": np.array(positions, dtype=np.float32),
-            "indices": np.array(indices, dtype=np.uint32),
-            "sizes": np.array(sizes, dtype=np.uint32),
+            "positions": list(positions),
+            "indices": list(indices),
+            "sizes": list(sizes),
         }
 
     # ------------------------------------------------------------------
@@ -936,10 +944,19 @@ def _compute_polygon_counts(faces):
     """
     if len(faces) == 0:
         return []
-    diffs = np.where(np.diff(faces))[0] + 1
-    loop_start = np.insert(diffs, 0, 0).astype(int)
-    loop_total = np.append(np.diff(loop_start), [len(faces) - loop_start[-1]])
-    return [int(x) for x in loop_total]
+    # Find indices where consecutive values differ
+    diffs = []
+    for i in range(1, len(faces)):
+        if faces[i] != faces[i - 1]:
+            diffs.append(i)
+    loop_start = [0] + diffs
+    loop_total = []
+    for i in range(len(loop_start)):
+        if i + 1 < len(loop_start):
+            loop_total.append(loop_start[i + 1] - loop_start[i])
+        else:
+            loop_total.append(len(faces) - loop_start[i])
+    return loop_total
 
 
 def _apply_normals(obj, normals):
