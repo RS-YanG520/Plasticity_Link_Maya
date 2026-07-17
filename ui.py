@@ -495,19 +495,23 @@ class RefacetTab(QtWidgets.QWidget):
             self._live_active = True
             self._live_last_params = self._get_params()
             self._live_counter = 0
-            # scriptJob idleEvent fires ~20/sec; we throttle to ~0.5sec
             if self._live_job_id is None:
                 self._live_job_id = cmds.scriptJob(
                     idleEvent=self._live_tick, killWithScene=False)
         else:
-            self._live_active = False
-            if self._live_job_id:
-                cmds.scriptJob(kill=self._live_job_id)
-                self._live_job_id = None
+            self._stop_live_timer()
+
+    def _stop_live_timer(self):
+        self._live_active = False
+        if self._live_job_id:
+            job = self._live_job_id
+            self._live_job_id = None
+            import maya.utils
+            maya.utils.executeDeferred(lambda j=job: cmds.scriptJob(kill=j, force=True))
 
     def _live_tick(self):
         try:
-            if not self._live_active:
+            if not self._live_active or self._live_job_id is None:
                 return
             self._live_counter += 1
             if self._live_counter < 10:
@@ -519,11 +523,7 @@ class RefacetTab(QtWidgets.QWidget):
                 from . import operators
                 operators.refacet_selected(current)
         except RuntimeError:
-            # Widget was destroyed — stop the timer
-            self._live_active = False
-            if self._live_job_id:
-                cmds.scriptJob(kill=self._live_job_id)
-                self._live_job_id = None
+            self._stop_live_timer()
 
     def _on_density_changed(self, value):
         density = value / 100.0
