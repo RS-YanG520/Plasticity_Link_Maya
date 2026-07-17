@@ -489,13 +489,15 @@ class SceneHandler:
         poly_counts = om.MIntArray(polygon_counts)
         poly_connects = om.MIntArray(new_indices)
 
+        # Track transforms, create new mesh
+        before_transforms = set(cmds.ls(type="transform", long=True))
         fn_mesh_new = om.MFnMesh()
-        new_mesh_obj = fn_mesh_new.create(vert_array, poly_counts, poly_connects)
-
-        # Get the new shape's transform
-        fn_dag_new = om.MFnDagNode(new_mesh_obj)
-        new_shape_name = fn_dag_new.name()
-        new_transform = cmds.listRelatives(new_shape_name, parent=True)[0]
+        fn_mesh_new.create(vert_array, poly_counts, poly_connects)
+        after_transforms = set(cmds.ls(type="transform", long=True))
+        new_transforms = after_transforms - before_transforms
+        if not new_transforms:
+            return
+        new_transform = list(new_transforms)[0].split("|")[-1]
 
         # Copy transform from old object
         old_matrix = cmds.xform(obj, q=True, ws=True, matrix=True)
