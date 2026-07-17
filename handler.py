@@ -328,13 +328,9 @@ class SceneHandler:
         # Rename to target name
         transform_name = cmds.rename(transform_name, name)
 
-        # Set normals
+        # Set normals (keep locked for CAD shading accuracy)
         if normals is not None and len(normals) > 0:
             _apply_normals(transform_name, normals)
-            try:
-                cmds.polyNormalPerVertex(transform_name, unFreezeNormal=True)
-            except Exception:
-                pass
 
         # Store face group data
         _set_string_attr(transform_name, _PLASTICITY_GROUPS_ATTR,
@@ -388,13 +384,9 @@ class SceneHandler:
         _set_string_attr(obj, _PLASTICITY_FACE_IDS_ATTR,
                          ",".join(map(str, face_ids)) if face_ids else "")
 
-        # Update normals
+        # Update normals (keep locked for CAD shading accuracy)
         if normals is not None and len(normals) > 0:
             _apply_normals(obj, normals)
-            try:
-                cmds.polyNormalPerVertex(obj, unFreezeNormal=True)
-            except Exception:
-                pass
 
         # Rename
         if cmds.objExists(obj):
