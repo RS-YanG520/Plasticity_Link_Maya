@@ -18,14 +18,20 @@ def reload_plugin():
     except Exception:
         pass
 
-    # 2. 删除所有 .pyc 缓存
-    base = r"D:\My Documents\maya\2023\zh_CN\scripts\Plasticity_Link_Maya"
+    # 2. 删除所有 .pyc 缓存（包括 libs 子目录）
+    base = os.path.dirname(os.path.abspath(__file__))
+    deleted = 0
     for root, dirs, files in os.walk(base):
-        if '__pycache__' in dirs:
-            shutil.rmtree(os.path.join(root, '__pycache__'))
+        pycache = os.path.join(root, '__pycache__')
+        if os.path.exists(pycache):
+            shutil.rmtree(pycache)
+            deleted += 1
         for f in files:
             if f.endswith('.pyc'):
                 os.remove(os.path.join(root, f))
+                deleted += 1
+    if deleted:
+        print("[Plasticity Link] 已清理 {} 个缓存文件/目录。".format(deleted))
 
     # 3. 从 sys.modules 中移除所有相关模块
     for mod in list(sys.modules.keys()):
