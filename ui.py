@@ -475,55 +475,10 @@ class RefacetTab(QtWidgets.QWidget):
         self._refacet_btn.clicked.connect(self._on_refacet)
         actions_layout.addWidget(self._refacet_btn)
 
-        self._live_refacet_cb = QtWidgets.QCheckBox("实时重网格")
-        self._live_refacet_cb.toggled.connect(self._on_live_toggle)
-        actions_layout.addWidget(self._live_refacet_cb)
-
         actions.addLayout(actions_layout)
         layout.addWidget(actions)
 
         layout.addStretch()
-
-        # Live refacet throttling
-        self._live_active = False
-        self._live_job_id = None
-        self._live_counter = 0
-        self._live_last_params = None
-
-    def _on_live_toggle(self, checked):
-        if checked:
-            self._live_active = True
-            self._live_last_params = self._get_params()
-            self._live_counter = 0
-            if self._live_job_id is None:
-                self._live_job_id = cmds.scriptJob(
-                    idleEvent=self._live_tick, killWithScene=False)
-        else:
-            self._stop_live_timer()
-
-    def _stop_live_timer(self):
-        self._live_active = False
-        if self._live_job_id:
-            job = self._live_job_id
-            self._live_job_id = None
-            import maya.utils
-            maya.utils.executeDeferred(lambda j=job: cmds.scriptJob(kill=j, force=True))
-
-    def _live_tick(self):
-        try:
-            if not self._live_active or self._live_job_id is None:
-                return
-            self._live_counter += 1
-            if self._live_counter < 10:
-                return
-            self._live_counter = 0
-            current = self._get_params()
-            if current != self._live_last_params:
-                self._live_last_params = current
-                from . import operators
-                operators.refacet_selected(current)
-        except RuntimeError:
-            self._stop_live_timer()
 
     def _on_density_changed(self, value):
         density = value / 100.0
