@@ -448,6 +448,15 @@ def add_crease_at_boundaries(crease_value=3.0):
                 boundary_edges,
                 value=crease_value,
             )
+            # Store hard edge indices on the object for export
+            edge_indices = []
+            for e in boundary_edges:
+                try:
+                    idx = int(str(e).split(".e[")[1].split("]")[0])
+                    edge_indices.append(str(idx))
+                except Exception:
+                    pass
+            _set_string_attr(obj, "plasticity_hard_edges", ",".join(edge_indices))
             print("[Plasticity Link] Marked {} edges hard + crease on {}.".format(
                 len(boundary_edges), obj))
         else:

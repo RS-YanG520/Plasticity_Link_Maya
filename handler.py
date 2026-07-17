@@ -1088,18 +1088,35 @@ def _find_hard_edge_vertex_pairs(fn_mesh, obj=None):
     Uses Maya's edge smoothness data AND Plasticity face group boundaries.
     """
     hard_pairs = set()
+    # Method 1: Check stored hard edge indices from add_crease_at_boundaries
+    if obj is not None:
+        stored = _get_string_attr(obj, "plasticity_hard_edges")
+        if stored:
+            edge_indices = set()
+            for s in stored.split(","):
+                try:
+                    edge_indices.add(int(s.strip()))
+                except Exception:
+                    pass
+            for edge_idx in edge_indices:
+                try:
+                    verts = fn_mesh.getEdgeVertices(edge_idx)
+                    v0, v1 = int(verts[0]), int(verts[1])
+                    hard_pairs.add((min(v0, v1), max(v0, v1)))
+                except Exception:
+                    pass
+            if hard_pairs:
+                print("[Plasticity Link]   _find_hard: {} stored hard edges → {} vertex pairs".format(
+                    len(edge_indices), len(hard_pairs)))
+                return hard_pairs
+
+    # Method 2: API-based edge smoothness detection
     try:
         num_edges = fn_mesh.numEdges
         edge_smoothness = fn_mesh.getEdgeSmoothings()
-        hard_count = sum(1 for s in edge_smoothness if not s)
-        print("[Plasticity Link]   _find_hard: {} edges total, {} hard".format(
-            num_edges, hard_count))
         for edge_idx in range(num_edges):
-            # Edge is hard if smoothness is False, OR if it's a Plasticity boundary edge
             is_hard = not edge_smoothness[edge_idx]
-
             if not is_hard and obj is not None:
-                # Also check Plasticity group boundaries
                 face_ids = _get_face_ids(obj)
                 if face_ids:
                     try:
@@ -1111,14 +1128,10 @@ def _find_hard_edge_vertex_pairs(fn_mesh, obj=None):
                                     is_hard = True
                     except Exception:
                         pass
-
             if is_hard:
                 verts = fn_mesh.getEdgeVertices(edge_idx)
                 v0, v1 = int(verts[0]), int(verts[1])
-                if v0 < v1:
-                    hard_pairs.add((v0, v1))
-                else:
-                    hard_pairs.add((v1, v0))
+                hard_pairs.add((min(v0, v1), max(v0, v1)))
     except Exception:
         pass
     return hard_pairs
