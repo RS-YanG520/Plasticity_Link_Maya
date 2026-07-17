@@ -323,6 +323,35 @@ class SceneHandler:
     # ------------------------------------------------------------------
     # Mesh Creation / Update / Deletion
     # ------------------------------------------------------------------
+    def _set_mesh_normals(self, obj, normals):
+        """Apply vertex normals to a Maya mesh shape."""
+        if not obj or not cmds.objExists(obj):
+            return
+        shapes = cmds.listRelatives(obj, shapes=True, noIntermediate=True)
+        if not shapes:
+            return
+        mesh_shape = shapes[0]
+        sel_list = om.MSelectionList()
+        try:
+            sel_list.add(mesh_shape)
+        except Exception:
+            return
+        dag_path = sel_list.getDagPath(0)
+        fn_mesh = om.MFnMesh(dag_path)
+        num_vertices = len(normals) // 3
+        norm_array = om.MFloatVectorArray()
+        for i in range(num_vertices):
+            nx = float(normals[i * 3])
+            ny = float(normals[i * 3 + 1])
+            nz = float(normals[i * 3 + 2])
+            # Plasticity Z-up → Maya Y-up: (X, Y, Z) → (X, Z, -Y)
+            norm_array.append(om.MFloatVector(nx, nz, -ny))
+        vertex_list = om.MIntArray(list(range(num_vertices)))
+        try:
+            fn_mesh.setVertexNormals(norm_array, vertex_list)
+        except Exception:
+            pass
+
     def _create_mesh(self, name, verts, indices, normals, groups, face_ids):
         """Create a new Maya mesh from Plasticity data.
 
@@ -371,7 +400,7 @@ class SceneHandler:
 
         # Set normals (keep locked for CAD shading accuracy)
         if normals is not None and len(normals) > 0:
-            _apply_normals(transform_name, normals)
+            _set_mesh_normals(transform_name, normals)
 
         # Store face group data
         _set_string_attr(transform_name, _PLASTICITY_GROUPS_ATTR,
