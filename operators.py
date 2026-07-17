@@ -13,7 +13,6 @@ import os
 
 import maya.cmds as cmds
 import maya.api.OpenMaya as om
-import maya.mel
 
 
 # ------------------------------------------------------------------
@@ -441,96 +440,6 @@ def add_crease_at_boundaries(crease_value=3.0):
             cmds.polySoftEdge(boundary_edges, angle=0, constructionHistory=False)
             print("[Plasticity Link] Added crease (value={}) + hard edge to {} edges on {}.".format(
                 crease_value, len(boundary_edges), obj))
-
-
-def poly_to_subdiv_with_crease():
-    """Convert selected polygon meshes to subdivision surfaces, preserving crease data."""
-    meshes = _get_selected_meshes()
-    if not meshes:
-        print("[Plasticity Link] No mesh objects selected.")
-        return
-
-    for obj in meshes:
-        shapes = cmds.listRelatives(obj, shapes=True, noIntermediate=True)
-        if not shapes:
-            continue
-        try:
-            cmds.polyToSubdiv(
-                shapes[0],
-                ap=1,              # applyCrease: inherit polyCrease
-                aut=1,
-                maxPolyCount=1000,
-                maxEdgesPerVert=32,
-            )
-            print("[Plasticity Link] Converted '{}' to SubD with crease.".format(obj))
-        except Exception as e:
-            print("[Plasticity Link] SubD conversion failed for '{}': {}".format(obj, e))
-
-
-def bake_crease_and_send():
-    """Bake crease into geometry: SubD→Poly, then send to Plasticity."""
-    meshes = _get_selected_meshes()
-    if not meshes:
-        print("[Plasticity Link] No mesh objects selected.")
-        return
-
-    baked = []
-    for obj in meshes:
-        shapes = cmds.listRelatives(obj, shapes=True, noIntermediate=True)
-        if not shapes:
-            continue
-        try:
-            # Step 1: Convert to SubD with crease preserved
-            result = cmds.polyToSubdiv(
-                shapes[0],
-                ap=1,
-                aut=1,
-                maxPolyCount=1000,
-                maxEdgesPerVert=32,
-            )
-            subd_name = result[0] if result else None
-            if not subd_name:
-                continue
-
-            # Step 2: Convert SubD back to polygons (crease is now baked into geometry)
-            try:
-                poly_result = cmds.subdivToPoly(subd_name)
-            except Exception:
-                cmds.select(subd_name, r=True)
-                maya.mel.eval("subdivToPoly;")
-                poly_result = cmds.ls(sl=True, type="transform")
-            if poly_result:
-                baked.append(poly_result[0])
-                print("[Plasticity Link] Baked crease for '{}' → '{}'".format(obj, poly_result[0]))
-        except Exception as e:
-            print("[Plasticity Link] Crease bake failed for '{}': {}".format(obj, e))
-
-    if baked:
-        cmds.select(baked, r=True)
-        send_to_plasticity()
-
-
-def subd_to_polygons():
-    """Convert selected subdivision surfaces back to polygon meshes."""
-    sel = cmds.ls(sl=True, type="subdiv")
-    if not sel:
-        print("[Plasticity Link] No SubD surfaces selected.")
-        return
-
-    for obj in sel:
-        try:
-            # Try Python API first (Maya 2023+)
-            result = cmds.subdivToPoly(obj)
-            print("[Plasticity Link] Converted SubD '{}' to polygon '{}'.".format(obj, result[0]))
-        except Exception:
-            try:
-                cmds.select(obj, r=True)
-                maya.mel.eval("subdivToPoly;")
-                print("[Plasticity Link] Converted SubD '{}' to polygon.".format(obj))
-            except Exception as e:
-                print("[Plasticity Link] SubD→Poly failed — use Maya menu: Modify → Convert → Subdiv to Polygons")
-
-
 
 
 def remove_crease_selected():

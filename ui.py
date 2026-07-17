@@ -568,21 +568,9 @@ class UtilitiesTab(QtWidgets.QWidget):
         btn_add_crease.clicked.connect(self._on_add_crease)
         crease_layout.addWidget(btn_add_crease, 1, 0, 1, 2)
 
-        btn_remove_crease = QtWidgets.QPushButton("移除选中折痕")
+        btn_remove_crease = QtWidgets.QPushButton("移除选中折痕 / 硬边")
         btn_remove_crease.clicked.connect(self._on_remove_crease)
         crease_layout.addWidget(btn_remove_crease, 2, 0, 1, 2)
-
-        btn_subd_crease = QtWidgets.QPushButton("转为细分曲面 (保留折痕)")
-        btn_subd_crease.clicked.connect(self._on_subd_with_crease)
-        crease_layout.addWidget(btn_subd_crease, 3, 0, 1, 2)
-
-        btn_subd_to_poly = QtWidgets.QPushButton("细分曲面转回多边形")
-        btn_subd_to_poly.clicked.connect(self._on_subd_to_poly)
-        crease_layout.addWidget(btn_subd_to_poly, 5, 0, 1, 2)
-
-        btn_bake_crease = QtWidgets.QPushButton("烘焙折痕到几何 (SubD→Poly→发送)")
-        btn_bake_crease.clicked.connect(self._on_bake_crease)
-        crease_layout.addWidget(btn_bake_crease, 6, 0, 1, 2)
 
         crease_section.addLayout(crease_layout)
         layout.addWidget(crease_section)
@@ -612,18 +600,6 @@ class UtilitiesTab(QtWidgets.QWidget):
     def _on_remove_crease(self):
         from . import operators
         operators.remove_crease_selected()
-
-    def _on_subd_with_crease(self):
-        from . import operators
-        operators.poly_to_subdiv_with_crease()
-
-    def _on_subd_to_poly(self):
-        from . import operators
-        operators.subd_to_polygons()
-
-    def _on_bake_crease(self):
-        from . import operators
-        operators.bake_crease_and_send()
 
 
 # ------------------------------------------------------------------
