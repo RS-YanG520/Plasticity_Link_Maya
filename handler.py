@@ -802,13 +802,13 @@ class SceneHandler:
                         self.files[filename][PlasticityIdUniquenessScope.ITEM][pid] = obj
                         refaceted.append(obj)
 
-            # Force viewport to show updated geometry
-            if refaceted:
-                cmds.select(refaceted, r=True)
-                cmds.refresh(suspend=False)
-
         finally:
             cmds.undoInfo(closeChunk=True)
+
+        # Force viewport update OUTSIDE undo chunk
+        if refaceted:
+            cmds.select(refaceted, r=True)
+            cmds.refresh(f=True)
 
     def _filter_list_items_only_new(self, filename, add_items, update_items):
         """Filter to only include new mesh items not already in the scene."""
