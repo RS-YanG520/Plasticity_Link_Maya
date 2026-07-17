@@ -490,13 +490,12 @@ def bake_crease_and_send():
                 continue
 
             # Step 2: Convert SubD back to polygons (crease is now baked into geometry)
-            cmds.select(subd_name, r=True)
             try:
-                maya.mel.eval("subdivToPoly;")
+                poly_result = cmds.subdivToPoly(subd_name)
             except Exception:
-                maya.mel.eval("convertSubdivToPolygons;")
-            # Find the new polygon result
-            poly_result = cmds.ls(sl=True, type="transform")
+                cmds.select(subd_name, r=True)
+                maya.mel.eval("subdivToPoly;")
+                poly_result = cmds.ls(sl=True, type="transform")
             if poly_result:
                 baked.append(poly_result[0])
                 print("[Plasticity Link] Baked crease for '{}' → '{}'".format(obj, poly_result[0]))
@@ -517,14 +516,16 @@ def subd_to_polygons():
 
     for obj in sel:
         try:
-            cmds.select(obj, r=True)
+            # Try Python API first (Maya 2023+)
+            result = cmds.subdivToPoly(obj)
+            print("[Plasticity Link] Converted SubD '{}' to polygon '{}'.".format(obj, result[0]))
+        except Exception:
             try:
+                cmds.select(obj, r=True)
                 maya.mel.eval("subdivToPoly;")
-            except Exception:
-                maya.mel.eval("convertSubdivToPolygons;")
-            print("[Plasticity Link] Converted SubD '{}' to polygon.".format(obj))
-        except Exception as e:
-            print("[Plasticity Link] SubD→Poly conversion failed for '{}': {}".format(obj, e))
+                print("[Plasticity Link] Converted SubD '{}' to polygon.".format(obj))
+            except Exception as e:
+                print("[Plasticity Link] SubD→Poly failed — use Maya menu: Modify → Convert → Subdiv to Polygons")
 
 
 
