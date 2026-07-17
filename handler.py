@@ -904,15 +904,17 @@ class SceneHandler:
             for pt in positions_raw:
                 positions.extend([float(pt.x), float(pt.y), float(pt.z)])
 
-        # Get polygon connectivity
+        # Get polygon connectivity — split vertices at hard edges for SubD crease
         indices = []
         sizes = []
         num_polygons = fn_mesh.numPolygons
-        for poly_idx in range(num_polygons):
-            poly_verts = fn_mesh.getPolygonVertices(poly_idx)
-            sizes.append(len(poly_verts))
-            for v in poly_verts:
-                indices.append(int(v))
+
+        # Detect hard edges to duplicate vertices (Plasticity sees crease via vertex splits)
+        hard_edge_verts = _find_hard_edge_vertex_pairs(fn_mesh, obj)
+
+        # Build face data with vertex duplication at hard edges
+        indices, sizes, positions_ext = _build_face_data_with_splits(
+            fn_mesh, positions, hard_edge_verts, send_opts)
 
         # Compute options based on UI send settings
         if send_opts.get("create_subd", True):
@@ -926,12 +928,13 @@ class SceneHandler:
 
         result = {
             "options": options,
-            "positions": list(positions),
+            "positions": list(positions_ext),
             "indices": list(indices),
             "sizes": list(sizes),
         }
-        print("[Plasticity Link] Export mesh '{}': {} verts, {} faces, {} indices".format(
-            obj, len(positions) // 3, num_polygons, len(indices)))
+        print("[Plasticity Link] Export mesh '{}': {} verts ({} split), {} faces, {} indices".format(
+            obj, len(positions_ext) // 3, len(positions_ext) // 3 - len(positions) // 3,
+            num_polygons, len(indices)))
         return result
 
     # ------------------------------------------------------------------
@@ -1006,7 +1009,112 @@ def _compute_polygon_counts(faces):
     return loop_total
 
 
-def _apply_normals(obj, normals):
+def _find_hard_edge_vertex_pairs(fn_mesh, obj=None):
+    """Return set of (v1, v2) tuples for vertices connected by hard edges.
+
+    Uses Maya's edge smoothness data AND Plasticity face group boundaries.
+    """
+    hard_pairs = set()
+    try:
+        num_edges = fn_mesh.numEdges
+        edge_smoothness = fn_mesh.getEdgeSmoothings()
+        for edge_idx in range(num_edges):
+            # Edge is hard if smoothness is False, OR if it's a Plasticity boundary edge
+            is_hard = not edge_smoothness[edge_idx]
+
+            if not is_hard and obj is not None:
+                # Also check Plasticity group boundaries
+                face_ids = _get_face_ids(obj)
+                if face_ids:
+                    try:
+                        face_list = fn_mesh.getEdgeFaces(edge_idx)
+                        if len(face_list) == 2:
+                            f0, f1 = int(face_list[0]), int(face_list[1])
+                            if f0 < len(face_ids) and f1 < len(face_ids):
+                                if face_ids[f0] != face_ids[f1]:
+                                    is_hard = True
+                    except Exception:
+                        pass
+
+            if is_hard:
+                verts = fn_mesh.getEdgeVertices(edge_idx)
+                v0, v1 = int(verts[0]), int(verts[1])
+                if v0 < v1:
+                    hard_pairs.add((v0, v1))
+                else:
+                    hard_pairs.add((v1, v0))
+    except Exception:
+        pass
+    return hard_pairs
+
+
+def _build_face_data_with_splits(fn_mesh, positions, hard_edge_verts, send_opts):
+    """Build face index/size arrays, duplicating vertices on hard edges.
+
+    Each hard edge causes its vertices to be duplicated with identical
+    positions but separate indices. Plasticity's SubD sees these as
+    independent topology → keeps the edge sharp.
+    """
+    num_polygons = fn_mesh.numPolygons
+    num_verts = fn_mesh.numVertices
+
+    # Build adjacency: which faces use each vertex
+    vert_to_faces = {}
+    for poly_idx in range(num_polygons):
+        poly_verts = [int(v) for v in fn_mesh.getPolygonVertices(poly_idx)]
+        for v in poly_verts:
+            vert_to_faces.setdefault(v, set()).add(poly_idx)
+
+    # For each hard edge, check if its vertices are shared by multiple faces
+    # If so, split them by assigning a duplicate index
+    split_map = {}  # (vertex_idx, face_idx) → new_index
+    next_index = num_verts  # Start after original vertices
+
+    for v0, v1 in hard_edge_verts:
+        faces0 = vert_to_faces.get(v0, set())
+        faces1 = vert_to_faces.get(v1, set())
+        # Faces on the first side keep original index; second side gets duplicate
+        common_faces = faces0 & faces1
+        for face_idx in common_faces:
+            # Assign split index for v0 on this face (arbitrary side)
+            key0 = (v0, face_idx)
+            key1 = (v1, face_idx)
+            if key0 not in split_map:
+                split_map[key0] = next_index
+                next_index += 1
+            if key1 not in split_map:
+                split_map[key1] = next_index
+                next_index += 1
+
+    # Build face arrays with split indices
+    indices = []
+    sizes = []
+    for poly_idx in range(num_polygons):
+        poly_verts = [int(v) for v in fn_mesh.getPolygonVertices(poly_idx)]
+        sizes.append(len(poly_verts))
+        for v in poly_verts:
+            key = (v, poly_idx)
+            indices.append(split_map.get(key, v))
+
+    # Extend positions array with duplicates at identical positions
+    convert = send_opts.get("convert_yup_to_zup", True)
+    extended = list(positions)
+    # Map new indices to position values
+    idx_to_pos = {}
+    for (orig_v, _), new_idx in split_map.items():
+        if new_idx not in idx_to_pos:
+            px = positions[orig_v * 3]
+            py = positions[orig_v * 3 + 1]
+            pz = positions[orig_v * 3 + 2]
+            idx_to_pos[new_idx] = (px, py, pz)
+    for new_idx in sorted(idx_to_pos.keys()):
+        px, py, pz = idx_to_pos[new_idx]
+        if convert:
+            extended.extend([px, -pz, py])
+        else:
+            extended.extend([px, py, pz])
+
+    return indices, sizes, extended
     """Apply vertex normals to a Maya mesh."""
     if not obj or not cmds.objExists(obj):
         return
