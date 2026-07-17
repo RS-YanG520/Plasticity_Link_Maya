@@ -482,25 +482,36 @@ class SceneHandler:
             inv_map.append(seen[key])
         new_indices = [inv_map[i] for i in indices]
 
-        # Rebuild mesh shape in-place via MFnMesh
-        sel_list = om.MSelectionList()
-        sel_list.add(shapes[0])
-        dag_path = sel_list.getDagPath(0)
-        fn_mesh = om.MFnMesh(dag_path)
-
-        # Build vertex list with -1 delimiters between polygons (Maya API convention)
-        vertex_list = om.MIntArray()
-        for i, count in enumerate(polygon_counts):
-            start = sum(polygon_counts[:i])
-            for j in range(count):
-                vertex_list.append(new_indices[start + j])
-            vertex_list.append(-1)  # Polygon terminator
-
+        # Build new mesh via MFnMesh.create() (known to work in this version)
         vert_array = om.MFloatPointArray()
         for vt in unique_verts:
             vert_array.append(om.MFloatPoint(vt[0], vt[1], vt[2]))
+        poly_counts = om.MIntArray(polygon_counts)
+        poly_connects = om.MIntArray(new_indices)
 
-        fn_mesh.createInPlace(len(vert_array), len(polygon_counts), vertex_list)
+        fn_mesh_new = om.MFnMesh()
+        new_mesh_obj = fn_mesh_new.create(vert_array, poly_counts, poly_connects)
+
+        # Get the new shape's transform
+        fn_dag_new = om.MFnDagNode(new_mesh_obj)
+        new_shape_name = fn_dag_new.name()
+        new_transform = cmds.listRelatives(new_shape_name, parent=True)[0]
+
+        # Copy transform from old object
+        old_matrix = cmds.xform(obj, q=True, ws=True, matrix=True)
+        cmds.xform(new_transform, ws=True, matrix=old_matrix)
+
+        # Store metadata
+        old_pid = _get_int_attr(obj, _PLASTICITY_ID_ATTR) or 0
+        old_filename = _get_string_attr(obj, _PLASTICITY_FILENAME_ATTR) or ""
+
+        # Delete old, rename new to old name
+        cmds.delete(obj)
+        cmds.rename(new_transform, obj)
+
+        # Restore metadata on renamed object
+        _set_int_attr(obj, _PLASTICITY_ID_ATTR, old_pid)
+        _set_string_attr(obj, _PLASTICITY_FILENAME_ATTR, old_filename)
 
         # Set normals if provided
         if normals is not None and len(normals) > 0:
