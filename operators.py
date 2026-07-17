@@ -413,52 +413,58 @@ def add_crease_at_boundaries(crease_value=3.0):
         return
 
     for obj in meshes:
-        face_ids = _get_face_ids(obj)
-        if not face_ids:
-            print("[Plasticity Link] 折痕: '{}' 没有 Plasticity 面组数据，跳过。".format(obj))
-            continue
-
         shapes = cmds.listRelatives(obj, shapes=True, noIntermediate=True)
         if not shapes:
             continue
-        num_edges = cmds.polyEvaluate(shapes[0], edge=True)
 
+        face_ids = _get_face_ids(obj)
+        num_edges = cmds.polyEvaluate(shapes[0], edge=True)
         boundary_edges = []
-        for edge_idx in range(num_edges):
-            edge_name = "{}.e[{}]".format(obj, edge_idx)
-            edge_faces = cmds.polyListComponentConversion(
-                edge_name, fromEdge=True, toFace=True)
-            face_list = cmds.ls(edge_faces, flatten=True)
-            face_ids_set = set()
-            for f in face_list:
+
+        if face_ids and len(face_ids) > 0:
+            # Method 1: Plasticity face group boundaries
+            for edge_idx in range(num_edges):
+                edge_name = "{}.e[{}]".format(obj, edge_idx)
+                edge_faces = cmds.polyListComponentConversion(
+                    edge_name, fromEdge=True, toFace=True)
+                face_list = cmds.ls(edge_faces, flatten=True)
+                face_ids_set = set()
+                for f in face_list:
+                    try:
+                        fidx = int(str(f).split(".f[")[1].split("]")[0])
+                        if fidx < len(face_ids):
+                            face_ids_set.add(face_ids[fidx])
+                    except Exception:
+                        continue
+                if len(face_ids_set) > 1:
+                    boundary_edges.append(edge_name)
+        else:
+            # Method 2: Detect sharp edges by dihedral angle (>30°)
+            for edge_idx in range(num_edges):
+                edge_name = "{}.e[{}]".format(obj, edge_idx)
                 try:
-                    fidx = int(str(f).split(".f[")[1].split("]")[0])
-                    if fidx < len(face_ids):
-                        face_ids_set.add(face_ids[fidx])
+                    angle = cmds.polyEvaluate(edge_name, angle=True)
+                    if angle is not None and angle > 30.0:
+                        boundary_edges.append(edge_name)
                 except Exception:
-                    continue
-            if len(face_ids_set) > 1:
-                boundary_edges.append(edge_name)
+                    pass
 
         if boundary_edges:
-            # 1. Mark edges as HARD (this is what _find_hard_edge_vertex_pairs detects)
             cmds.polySoftEdge(boundary_edges, a=0, constructionHistory=False)
-            # 2. Physically split vertices along hard edges
-            boundary_verts = cmds.polyListComponentConversion(
-                boundary_edges, fromEdge=True, toVertex=True)
             cmds.polyDetachComponent(
-                boundary_verts,
+                cmds.polyListComponentConversion(boundary_edges, fromEdge=True, toVertex=True),
                 constructionHistory=False,
             )
-            # 3. Apply Maya crease for viewport preview (key 3)
             cmds.polyCrease(
                 boundary_edges,
                 createHistory=False,
                 relative=False,
                 value=crease_value,
             )
-            print("[Plasticity Link] Marked {} boundary edges hard + crease on {}.".format(
+            print("[Plasticity Link] Marked {} edges hard + crease on {}.".format(
                 len(boundary_edges), obj))
+        else:
+            print("[Plasticity Link] 折痕: '{}' 没有找到需要标记的边。".format(obj))
 
 
 def remove_crease_selected():
