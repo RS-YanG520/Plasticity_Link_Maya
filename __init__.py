@@ -9,6 +9,9 @@ Connects to Plasticity via WebSocket (localhost:8980) to enable:
 Requires: Maya 2023+, PySide2
 """
 
+import sys
+sys.dont_write_bytecode = True  # Never create .pyc files
+
 __version__ = (1, 0, 0)
 __author__ = "Plasticity Link Maya Contributors"
 
