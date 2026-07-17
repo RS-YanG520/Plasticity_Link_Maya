@@ -163,13 +163,13 @@ def initialize():
     """
     from . import handler as handler_mod
     from . import client as client_mod
-    from . import __init__ as pkg
+    import Plasticity_Link_Maya as pkg
 
     # Create handler first, then client (client needs handler ref)
     scene_handler = handler_mod.SceneHandler()
     plasticity_client = client_mod.PlasticityClient(scene_handler)
 
-    # Store in package globals
+    # Store in package globals (plasticity_client/scene_handler defined in __init__.py as None)
     pkg.scene_handler = scene_handler
     pkg.plasticity_client = plasticity_client
     pkg._ui_instance = None
@@ -182,7 +182,7 @@ def initialize():
 
 def uninitialize():
     """Clean up the Plasticity Link plugin."""
-    from . import __init__ as pkg
+    import Plasticity_Link_Maya as pkg
 
     if pkg.plasticity_client:
         try:
