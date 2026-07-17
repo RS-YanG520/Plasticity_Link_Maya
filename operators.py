@@ -392,6 +392,75 @@ def auto_mark_edges():
 # ------------------------------------------------------------------
 # Paint Faces
 # ------------------------------------------------------------------
+# ------------------------------------------------------------------
+# Crease Operations
+# ------------------------------------------------------------------
+def add_crease_at_boundaries(crease_value=3.0):
+    """Add edge crease at Plasticity face group boundaries."""
+    meshes = _get_selected_meshes()
+    if not meshes:
+        return
+
+    for obj in meshes:
+        face_ids = _get_face_ids(obj)
+        if not face_ids:
+            continue
+
+        shapes = cmds.listRelatives(obj, shapes=True, noIntermediate=True)
+        if not shapes:
+            continue
+        num_edges = cmds.polyEvaluate(shapes[0], edge=True)
+
+        boundary_edges = []
+        for edge_idx in range(num_edges):
+            edge_name = "{}.e[{}]".format(obj, edge_idx)
+            edge_faces = cmds.polyListComponentConversion(
+                edge_name, fromEdge=True, toFace=True)
+            face_list = cmds.ls(edge_faces, flatten=True)
+            face_ids_set = set()
+            for f in face_list:
+                try:
+                    fidx = int(str(f).split(".f[")[1].split("]")[0])
+                    if fidx < len(face_ids):
+                        face_ids_set.add(face_ids[fidx])
+                except Exception:
+                    continue
+            if len(face_ids_set) > 1:
+                boundary_edges.append(edge_name)
+
+        if boundary_edges:
+            cmds.polyCrease(
+                boundary_edges,
+                createHistory=False,
+                relative=False,
+                value=crease_value,
+            )
+            print("[Plasticity Link] Added crease (value={}) to {} edges on {}.".format(
+                crease_value, len(boundary_edges), obj))
+
+
+def remove_crease_selected():
+    """Remove crease from selected edges."""
+    sel = cmds.ls(sl=True, flatten=True)
+    edge_sel = [s for s in sel if ".e[" in str(s)]
+    if not edge_sel:
+        # Try selecting edges from selected objects
+        meshes = _get_selected_meshes()
+        for obj in meshes:
+            shapes = cmds.listRelatives(obj, shapes=True, noIntermediate=True)
+            if not shapes:
+                continue
+            cmds.polyCrease(obj, createHistory=False, relative=False, value=0)
+        print("[Plasticity Link] Crease removed from selected objects.")
+        return
+
+    cmds.polyCrease(edge_sel, createHistory=False, relative=False, value=0)
+    print("[Plasticity Link] Crease removed from {} edges.".format(len(edge_sel)))
+
+
+# ------------------------------------------------------------------
+# Paint Faces
+# ------------------------------------------------------------------
 def paint_plasticity_faces():
     """Assign deterministic colors to each Plasticity face group as a color set."""
     meshes = _get_selected_meshes()

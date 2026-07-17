@@ -554,6 +554,27 @@ class UtilitiesTab(QtWidgets.QWidget):
         paint_section.addLayout(paint_layout)
         layout.addWidget(paint_section)
 
+        crease_section = CollapsibleSection("折痕工具")
+        crease_layout = QtWidgets.QGridLayout()
+
+        crease_layout.addWidget(QtWidgets.QLabel("折痕值:"), 0, 0)
+        self._crease_value = QtWidgets.QDoubleSpinBox()
+        self._crease_value.setRange(0.0, 10.0)
+        self._crease_value.setValue(3.0)
+        self._crease_value.setSingleStep(0.5)
+        crease_layout.addWidget(self._crease_value, 0, 1)
+
+        btn_add_crease = QtWidgets.QPushButton("在 Plasticity 边界添加折痕")
+        btn_add_crease.clicked.connect(self._on_add_crease)
+        crease_layout.addWidget(btn_add_crease, 1, 0, 1, 2)
+
+        btn_remove_crease = QtWidgets.QPushButton("移除选中折痕")
+        btn_remove_crease.clicked.connect(self._on_remove_crease)
+        crease_layout.addWidget(btn_remove_crease, 2, 0, 1, 2)
+
+        crease_section.addLayout(crease_layout)
+        layout.addWidget(crease_section)
+
         layout.addStretch()
 
     def _on_select_faces(self):
@@ -571,6 +592,14 @@ class UtilitiesTab(QtWidgets.QWidget):
     def _on_paint_faces(self):
         from . import operators
         operators.paint_plasticity_faces()
+
+    def _on_add_crease(self):
+        from . import operators
+        operators.add_crease_at_boundaries(self._crease_value.value())
+
+    def _on_remove_crease(self):
+        from . import operators
+        operators.remove_crease_selected()
 
 
 # ------------------------------------------------------------------
