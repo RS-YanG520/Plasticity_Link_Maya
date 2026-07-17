@@ -304,8 +304,8 @@ class SceneHandler:
             x = float(verts[i * 3])
             y = float(verts[i * 3 + 1])
             z = float(verts[i * 3 + 2])
-            # Plasticity Z-up → Maya Y-up: (px, py, pz) → (px, -pz, py)
-            vert_array.append(om.MFloatPoint(x, -z, y))
+            # Plasticity Z-up → Maya Y-up: (X, Y, Z) → (X, Z, -Y)
+            vert_array.append(om.MFloatPoint(x, z, -y))
 
         poly_counts = om.MIntArray([3] * num_polygons)
         poly_connects = om.MIntArray()
@@ -368,8 +368,8 @@ class SceneHandler:
             x = float(verts[i * 3])
             y = float(verts[i * 3 + 1])
             z = float(verts[i * 3 + 2])
-            # Plasticity Z-up → Maya Y-up: (px, py, pz) → (px, -pz, py)
-            vert_array.append(om.MFloatPoint(x, -z, y))
+            # Plasticity Z-up → Maya Y-up: (X, Y, Z) → (X, Z, -Y)
+            vert_array.append(om.MFloatPoint(x, z, -y))
         fn_mesh.setPoints(vert_array)
 
         # Rebuild polygons if topology changed
@@ -421,8 +421,8 @@ class SceneHandler:
         polygon_connects = [int(i) for i in indices]
 
         # Deduplicate vertices for cleaner topology (pure Python)
-        # Plasticity Z-up → Maya Y-up conversion in the ngon path too
-        verts_2d = [(verts[i * 3], -verts[i * 3 + 2], verts[i * 3 + 1])
+        # Plasticity Z-up → Maya Y-up: (X, Y, Z) → (X, Z, -Y)
+        verts_2d = [(verts[i * 3], verts[i * 3 + 2], -verts[i * 3 + 1])
                      for i in range(len(verts) // 3)]
         seen = {}
         unique_verts = []
@@ -890,9 +890,10 @@ class SceneHandler:
         positions_raw = fn_mesh.getPoints(om.MSpace.kWorld)
         positions = []
         if send_opts.get("convert_yup_to_zup", True):
-            # Maya Y-up (X,Y,Z) → Plasticity Z-up (X,Z,-Y)
+            # Maya Y-up → Plasticity Z-up: +90° around X
+            # Maya (X右, Y上, Z前) → Plasticity (X右, Z上, -Y前)
             for pt in positions_raw:
-                positions.extend([float(pt.x), float(pt.z), float(-pt.y)])
+                positions.extend([float(pt.x), float(-pt.z), float(pt.y)])
         else:
             # Send raw Maya world-space coords (keep Y-up)
             for pt in positions_raw:
@@ -1024,8 +1025,8 @@ def _apply_normals(obj, normals):
         nx = float(normals[i * 3])
         ny = float(normals[i * 3 + 1])
         nz = float(normals[i * 3 + 2])
-        # Plasticity Z-up → Maya Y-up normal: (px, py, pz) → (px, -pz, py)
-        norm_array.append(om.MFloatVector(nx, -nz, ny))
+        # Plasticity Z-up → Maya Y-up: (X, Y, Z) → (X, Z, -Y)
+        norm_array.append(om.MFloatVector(nx, nz, -ny))
     vertex_list = om.MIntArray(list(range(num_vertices)))
     try:
         fn_mesh.setVertexNormals(norm_array, vertex_list)
