@@ -451,14 +451,18 @@ class SceneHandler:
 
         new_transform = list(new_transforms)[0].split("|")[-1]
 
-        # Delete old object, rename new to match
+        # Capture metadata BEFORE deleting old object
         old_name = obj
+        old_pid = _get_int_attr(old_name, _PLASTICITY_ID_ATTR) or 0
+        old_filename = _get_string_attr(old_name, _PLASTICITY_FILENAME_ATTR) or ""
+
+        # Delete old object, rename new to match
         cmds.delete(old_name)
         final_name = cmds.rename(new_transform, old_name)
 
         # Restore Plasticity metadata
-        _set_int_attr(final_name, _PLASTICITY_ID_ATTR,
-                      _get_int_attr(old_name, _PLASTICITY_ID_ATTR) or 0)
+        _set_int_attr(final_name, _PLASTICITY_ID_ATTR, old_pid)
+        _set_string_attr(final_name, _PLASTICITY_FILENAME_ATTR, old_filename)
         _set_int_attr(final_name, _PLASTICITY_VERSION_ATTR, version)
 
         # Store face group data
