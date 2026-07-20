@@ -1037,7 +1037,7 @@ def import_obj():
     print("[Plasticity Link] Imported: {}".format(obj_file[0]))
 
 
-def send_to_blender():
+def send_to_blender(add_subd=False):
     """Export selected as FBX, trigger existing Blender to import."""
     sel = cmds.ls(sl=True)
     if not sel:
@@ -1053,7 +1053,7 @@ def send_to_blender():
 
     trigger = os.path.join(tempfile.gettempdir(), "maya_blender_trigger.txt")
     with open(trigger, 'w') as f:
-        f.write("import")
+        f.write("subd" if add_subd else "import")
     print("[Plasticity Link] Trigger sent to Blender.")
 
 
