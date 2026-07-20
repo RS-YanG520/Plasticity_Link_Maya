@@ -1100,8 +1100,8 @@ def install_blender_bridge():
         print("[Plasticity Link] Could not find Blender addons directory.")
         return
 
-    # Copy the bridge script
-    src = os.path.join(os.path.dirname(__file__), "blender_bridge.py")
+    # Copy the bridge script from Maya_to_blender subdirectory
+    src = os.path.join(os.path.dirname(__file__), "Maya_to_blender", "blender_bridge.py")
     dst = os.path.join(addon_dir, "maya_link_bridge.py")
     shutil.copy2(src, dst)
     print("[Plasticity Link] Copied bridge to: {}".format(dst))
