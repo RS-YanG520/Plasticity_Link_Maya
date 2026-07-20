@@ -44,9 +44,33 @@ def _blender_watch_tick():
                 import maya.cmds as cmds
                 if not cmds.pluginInfo("fbxmaya", q=True, loaded=True):
                     cmds.loadPlugin("fbxmaya")
+                # Snapshot existing objects before import
+                before = set(cmds.ls(type="transform", long=True))
                 cmds.file(fbx_path, i=True, type="FBX", ignoreVersion=True,
                           mergeNamespacesOnClash=False)
-                print("[Plasticity Link] Auto-imported FBX from Blender.")
+                after = set(cmds.ls(type="transform", long=True))
+                new_objs = after - before
+                # Replace existing objects with same name
+                for new in list(new_objs):
+                    short = new.split("|")[-1]
+                    for old in before:
+                        old_short = old.split("|")[-1]
+                        if old_short == short and old != new:
+                            # Copy shape from new to old
+                            new_shape = cmds.listRelatives(new, shapes=True, ni=True)
+                            old_shape = cmds.listRelatives(old, shapes=True, ni=True)
+                            if new_shape and old_shape:
+                                try:
+                                    cmds.select([new, old], r=True)
+                                    # Transfer shape: delete old shape, parent new shape under old
+                                    cmds.parent(new_shape[0], old, r=True, s=True)
+                                    cmds.delete(old_shape[0])
+                                    cmds.delete(new)
+                                    new_objs.discard(new)
+                                    break
+                                except Exception:
+                                    pass
+                print("[Plasticity Link] Updated from Blender ({} objects).".format(len(new_objs)))
     except Exception as e:
         print("[Plasticity Link] Blender watcher error: {}".format(e))
 
