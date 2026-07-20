@@ -25,11 +25,18 @@ PLUGIN_NAME = "Plasticity Link Maya"
 _BLENDER_JOB = None
 
 
+_watch_count = 0
+
+
 def _blender_watch_tick():
     """Check for trigger file from Blender bridge addon."""
+    global _watch_count
     import os, tempfile
     trigger = os.path.join(tempfile.gettempdir(), "blender_maya_trigger.txt")
     fbx_path = os.path.join(tempfile.gettempdir(), "blender_to_maya.fbx")
+    _watch_count += 1
+    if _watch_count == 1:
+        print("[Plasticity Link] Blender watcher started (trigger: {})".format(trigger))
     try:
         if os.path.exists(trigger):
             os.remove(trigger)
@@ -40,8 +47,8 @@ def _blender_watch_tick():
                 cmds.file(fbx_path, i=True, type="FBX", ignoreVersion=True,
                           mergeNamespacesOnClash=False)
                 print("[Plasticity Link] Auto-imported FBX from Blender.")
-    except Exception:
-        pass
+    except Exception as e:
+        print("[Plasticity Link] Blender watcher error: {}".format(e))
 
 
 def _start_blender_watcher():
