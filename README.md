@@ -144,9 +144,17 @@ Plasticity_Link_Maya/
 └── README.md
 ```
 
+## 兼容性
+
+| Maya 版本 | 状态 |
+|---|---|
+| 2017 ~ 2022 | 理论兼容 (PySide2 路径一致，未测试) |
+| 2023 ~ 2024 | ✅ 测试通过 |
+| 2025+ | 需修改: `PySide2` → `PySide6`、`shiboken2` → `shiboken6` |
+
 ## 依赖
 
-- Maya 2023+
+- Maya 2017+ (Maya 2023+ 测试通过)
 - PySide2 (Maya 内置)
 - Plasticity CAD (WebSocket 服务器)
 - 无需 pip 安装任何第三方库
