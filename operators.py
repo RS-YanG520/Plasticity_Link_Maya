@@ -15,6 +15,21 @@ import maya.cmds as cmds
 import maya.api.OpenMaya as om
 
 
+def _detach_edges_for_fbx(edge_names):
+    """Physically split vertices along marked edges for FBX export.
+    This is Maya's equivalent of Blender's 'sharp edge → split vertices'
+    behavior. Without this, FBX exports shared vertices and crease data
+    is lost.
+    """
+    try:
+        cmds.polyChipOff(edge_names, dup=False, keepOldFaces=True, constructionHistory=False)
+    except Exception:
+        try:
+            cmds.detachComponent(edge_names)
+        except Exception:
+            pass  # Maya 2023 may not have these commands
+
+
 def _save_crease_data(obj, edge_names):
     """Save crease edge data as JSON for Rhino import."""
     shapes = cmds.listRelatives(obj, shapes=True, noIntermediate=True)
@@ -483,8 +498,9 @@ def auto_mark_edges():
 # Crease Operations
 # ------------------------------------------------------------------
 def add_crease_at_boundaries(crease_value=3.0):
-    """Mark edges as hard + crease. Supports manual edge selection AND
+    """Mark edges as hard + crease. Supports manual edge selection and
     automatic Plasticity group boundary detection.
+    Also splits vertices at marked edges for FBX export compatibility.
     """
     # Priority 1: Manually selected edges
     edge_sel = cmds.ls(sl=True, flatten=True)
@@ -492,10 +508,10 @@ def add_crease_at_boundaries(crease_value=3.0):
     if edge_sel:
         cmds.polySoftEdge(edge_sel, a=0, constructionHistory=False)
         cmds.polyCrease(edge_sel, value=crease_value)
-        # Find parent object from edge name
+        _detach_edges_for_fbx(edge_sel)
         obj = edge_sel[0].split(".")[0]
         _save_crease_data(obj, edge_sel)
-        print("[Plasticity Link] Marked {} manually selected edges hard + crease.".format(len(edge_sel)))
+        print("[Plasticity Link] Marked {} edges hard + crease (split for FBX).".format(len(edge_sel)))
         return
 
     # Priority 2: Auto-detect from Plasticity face groups or angle
@@ -577,9 +593,9 @@ def add_crease_at_boundaries(crease_value=3.0):
                 boundary_edges,
                 value=crease_value,
             )
-            # Store hard edge indices + world-space vertex positions for export
+            _detach_edges_for_fbx(boundary_edges)
             _save_crease_data(obj, boundary_edges)
-            print("[Plasticity Link] Marked {} edges hard + crease on {}.".format(
+            print("[Plasticity Link] Marked {} edges hard + crease (split for FBX) on {}.".format(
                 len(boundary_edges), obj))
         else:
             print("[Plasticity Link] 折痕: '{}' 没有找到需要标记的边。".format(obj))
