@@ -1024,9 +1024,23 @@ class PreferencesTab(QtWidgets.QWidget):
         blender_row.addWidget(btn_browse)
         general_grid.addLayout(blender_row, 1, 1)
 
+        general_grid.addWidget(QtWidgets.QLabel("Blender 插件路径:"), 2, 0)
+        addon_row = QtWidgets.QHBoxLayout()
+        self._addon_path = QtWidgets.QLineEdit()
+        self._addon_path.setPlaceholderText(".../Blender 4.2/4.2/scripts/addons")
+        saved_addon = preferences.settings.get("blender_addon_path", "")
+        if saved_addon:
+            self._addon_path.setText(saved_addon)
+        self._addon_path.textChanged.connect(self._on_addon_path)
+        addon_row.addWidget(self._addon_path)
+        btn_browse_addon = QtWidgets.QPushButton("浏览")
+        btn_browse_addon.clicked.connect(self._on_browse_addon)
+        addon_row.addWidget(btn_browse_addon)
+        general_grid.addLayout(addon_row, 2, 1)
+
         self._install_bridge_btn = QtWidgets.QPushButton("安装 Blender 桥接插件")
         self._install_bridge_btn.clicked.connect(self._on_install_bridge)
-        general_grid.addWidget(self._install_bridge_btn, 2, 0, 1, 2)
+        general_grid.addWidget(self._install_bridge_btn, 3, 0, 1, 2)
 
         general.addLayout(general_grid)
         layout.addWidget(general)
@@ -1047,6 +1061,17 @@ class PreferencesTab(QtWidgets.QWidget):
             dialogStyle=2, fileMode=1, caption="Select blender.exe")
         if path:
             self._blender_path.setText(path[0])
+
+    def _on_addon_path(self, text):
+        from . import preferences
+        preferences.settings.set("blender_addon_path", text)
+
+    def _on_browse_addon(self):
+        import maya.cmds as cmds
+        path = cmds.fileDialog2(
+            dialogStyle=2, fileMode=3, caption="Select Blender addons folder")
+        if path:
+            self._addon_path.setText(path[0])
 
     def _on_install_bridge(self):
         from . import operators

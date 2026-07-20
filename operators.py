@@ -1075,15 +1075,10 @@ def install_blender_bridge():
         print("[Plasticity Link] Blender not found — set path in Preferences first.")
         return
 
-    # Find Blender's addons dir: walk the blender root looking for scripts/addons
-    blender_root = os.path.dirname(blender_exe)
-    addon_dir = None
-    for root, dirs, _files in os.walk(blender_root):
-        if root.endswith(os.sep + "addons") and "scripts" in root:
-            addon_dir = root
-            break
-    if not addon_dir:
-        print("[Plasticity Link] Could not find addons folder under: {}".format(blender_root))
+    # Use the addon path from Preferences
+    addon_dir = preferences.settings.get("blender_addon_path", "")
+    if not addon_dir or not os.path.isdir(addon_dir):
+        print("[Plasticity Link] Set Blender addon path in Preferences first.")
         return
 
     # Copy the entire Maya_to_blender folder to Blender's addons
