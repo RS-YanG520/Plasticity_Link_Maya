@@ -913,9 +913,13 @@ class MeshToolsTab(QtWidgets.QWidget):
         io_btn_row2.addWidget(self._export_obj_btn)
         io_layout.addLayout(io_btn_row2)
 
+        send_blender_row = QtWidgets.QHBoxLayout()
         self._send_blender_btn = QtWidgets.QPushButton("发送到 Blender (FBX)")
         self._send_blender_btn.clicked.connect(self._on_send_blender)
-        io_layout.addWidget(self._send_blender_btn)
+        send_blender_row.addWidget(self._send_blender_btn)
+        self._send_blender_subd_cb = QtWidgets.QCheckBox("加 SubSurf")
+        send_blender_row.addWidget(self._send_blender_subd_cb)
+        io_layout.addLayout(send_blender_row)
 
         io_section.addLayout(io_layout)
         layout.addWidget(io_section)
@@ -972,7 +976,7 @@ class MeshToolsTab(QtWidgets.QWidget):
 
     def _on_send_blender(self):
         from . import operators
-        operators.send_to_blender()
+        operators.send_to_blender(add_subd=self._send_blender_subd_cb.isChecked())
 
 
 # ------------------------------------------------------------------

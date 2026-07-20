@@ -1037,7 +1037,7 @@ def import_obj():
     print("[Plasticity Link] Imported: {}".format(obj_file[0]))
 
 
-def send_to_blender():
+def send_to_blender(add_subd=False):
     """Export selected as FBX and auto-import into Blender."""
     sel = cmds.ls(sl=True)
     if not sel:
@@ -1068,17 +1068,21 @@ def send_to_blender():
     fbx_path = tmp.replace("\\", "/")
     py_script = os.path.join(tempfile.gettempdir(), "maya_blender_import.py")
     with open(py_script, 'w') as f:
-        f.write("""import bpy
-bpy.ops.import_scene.fbx(filepath="{}")
+        subd_code = ""
+        if add_subd:
+            subd_code = """
 for obj in bpy.context.selected_objects:
     if obj.type == 'MESH':
         mod = obj.modifiers.new(name="Subdivision", type='SUBSURF')
         mod.levels = 2
         mod.render_levels = 3
-        mod.subdivision_type = 'CATMULL_CLARK'
+"""
+        f.write("""import bpy
+bpy.ops.import_scene.fbx(filepath="{}")
+{}
 bpy.ops.view3d.view_all(center=False)
-print("[Blender] Imported FBX from Maya with SubSurf modifier.")
-""".format(fbx_path))
+print("[Blender] Imported FBX from Maya.")
+""".format(fbx_path, subd_code))
 
     try:
         subprocess.Popen([blender_exe, "--python", py_script],
