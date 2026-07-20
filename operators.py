@@ -1038,59 +1038,23 @@ def import_obj():
 
 
 def send_to_blender(add_subd=False):
-    """Export selected as FBX and auto-import into Blender."""
+    """Export selected as FBX, trigger existing Blender to import."""
     sel = cmds.ls(sl=True)
     if not sel:
         print("[Plasticity Link] Nothing selected.")
         return
 
-    import tempfile, os, subprocess, maya.mel
+    import tempfile, os, maya.mel
     tmp = os.path.join(tempfile.gettempdir(), "maya_to_blender.fbx")
     if not cmds.pluginInfo("fbxmaya", q=True, loaded=True):
         cmds.loadPlugin("fbxmaya")
     maya.mel.eval('FBXExport -f "{}" -s'.format(tmp.replace("\\", "/")))
     print("[Plasticity Link] Exported FBX: {}".format(tmp))
 
-    blender_paths = [
-        r"C:\Program Files\Blender Foundation\Blender 4.2\blender.exe",
-        r"C:\Program Files\Blender Foundation\Blender\blender.exe",
-    ]
-    blender_exe = None
-    for bp in blender_paths:
-        if os.path.exists(bp):
-            blender_exe = bp
-            break
-
-    if not blender_exe:
-        print("[Plasticity Link] Blender not found. FBX at: {}".format(tmp))
-        return
-
-    fbx_path = tmp.replace("\\", "/")
-    py_script = os.path.join(tempfile.gettempdir(), "maya_blender_import.py")
-    with open(py_script, 'w') as f:
-        subd_code = ""
-        if add_subd:
-            subd_code = """
-for obj in bpy.context.selected_objects:
-    if obj.type == 'MESH':
-        mod = obj.modifiers.new(name="Subdivision", type='SUBSURF')
-        mod.levels = 2
-        mod.render_levels = 3
-"""
-        f.write("""import bpy
-bpy.ops.import_scene.fbx(filepath="{}")
-{}
-bpy.ops.view3d.view_all(center=False)
-print("[Blender] Imported FBX from Maya.")
-""".format(fbx_path, subd_code))
-
-    try:
-        subprocess.Popen([blender_exe, "--python", py_script],
-                         creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, 'CREATE_NO_WINDOW') else 0)
-        print("[Plasticity Link] Blender launched — FBX auto-imported.")
-    except Exception as e:
-        print("[Plasticity Link] Launch failed: {}".format(e))
-
+    trigger = os.path.join(tempfile.gettempdir(), "maya_blender_trigger.txt")
+    with open(trigger, 'w') as f:
+        f.write("subd" if add_subd else "import")
+    print("[Plasticity Link] Trigger sent to Blender — import in progress.")
 
 def export_obj():
     """Export selected objects to OBJ."""
