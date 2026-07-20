@@ -109,7 +109,7 @@ class MAYA_OT_send_to_maya_quick(bpy.types.Operator):
         bpy.ops.export_scene.fbx(
             filepath=MAYA_FBX,
             use_selection=True,
-            use_mesh_modifiers=True,
+            use_mesh_modifiers=False,
         )
         with open(MAYA_TRIGGER, 'w') as f:
             f.write("import")
@@ -131,7 +131,7 @@ class MAYA_PT_LinkPanel(bpy.types.Panel):
         layout = self.layout
         layout.label(text="Bridge Active", icon='LINKED')
         layout.label(text="Watching for Maya exports...")
-        layout.operator("maya.send_to_maya_quick", text="Send to Maya (应用修改器)", icon='EXPORT')
+        layout.operator("maya.send_to_maya_quick", text="Send to Maya", icon='EXPORT')
 
 
 # ------------------------------------------------------------------
