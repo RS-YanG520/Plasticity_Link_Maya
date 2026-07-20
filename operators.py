@@ -1038,18 +1038,19 @@ def import_obj():
 
 
 def send_to_blender():
-    """Export selected as OBJ and auto-import into Blender."""
+    """Export selected as FBX and auto-import into Blender."""
     sel = cmds.ls(sl=True)
     if not sel:
         print("[Plasticity Link] Nothing selected.")
         return
 
     import tempfile, os, subprocess
-    tmp = os.path.join(tempfile.gettempdir(), "maya_to_blender.obj")
-    cmds.file(tmp, force=True, type="OBJ", exportSelected=True)
-    print("[Plasticity Link] Exported OBJ: {}".format(tmp))
+    tmp = os.path.join(tempfile.gettempdir(), "maya_to_blender.fbx")
+    if not cmds.pluginInfo("fbxmaya", q=True, loaded=True):
+        cmds.loadPlugin("fbxmaya")
+    cmds.file(tmp, force=True, type="FBX", exportSelected=True)
+    print("[Plasticity Link] Exported FBX: {}".format(tmp))
 
-    # Find Blender
     blender_paths = [
         r"C:\Program Files\Blender Foundation\Blender 4.2\blender.exe",
         r"C:\Program Files\Blender Foundation\Blender\blender.exe",
@@ -1061,24 +1062,23 @@ def send_to_blender():
             break
 
     if not blender_exe:
-        print("[Plasticity Link] Blender not found. OBJ at: {}".format(tmp))
+        print("[Plasticity Link] Blender not found. FBX at: {}".format(tmp))
         return
 
-    # Write a temp Python script that Blender will run to import the OBJ
-    obj_path = tmp.replace("\\", "/")
+    fbx_path = tmp.replace("\\", "/")
     py_script = os.path.join(tempfile.gettempdir(), "maya_blender_import.py")
     with open(py_script, 'w') as f:
         f.write("""import bpy
-bpy.ops.import_scene.obj(filepath="{}")
+bpy.ops.import_scene.fbx(filepath="{}")
 for obj in bpy.context.selected_objects:
     bpy.ops.view3d.view_all(center=False)
-print("[Blender] Imported from Maya.")
-""".format(obj_path))
+print("[Blender] Imported FBX from Maya.")
+""".format(fbx_path))
 
     try:
         subprocess.Popen([blender_exe, "--python", py_script],
                          creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, 'CREATE_NO_WINDOW') else 0)
-        print("[Plasticity Link] Blender launched — OBJ auto-imported.")
+        print("[Plasticity Link] Blender launched — FBX auto-imported.")
     except Exception as e:
         print("[Plasticity Link] Launch failed: {}".format(e))
 

@@ -913,7 +913,7 @@ class MeshToolsTab(QtWidgets.QWidget):
         io_btn_row2.addWidget(self._export_obj_btn)
         io_layout.addLayout(io_btn_row2)
 
-        self._send_blender_btn = QtWidgets.QPushButton("发送到 Blender (OBJ)")
+        self._send_blender_btn = QtWidgets.QPushButton("发送到 Blender (FBX)")
         self._send_blender_btn.clicked.connect(self._on_send_blender)
         io_layout.addWidget(self._send_blender_btn)
 
