@@ -16,18 +16,21 @@ import maya.api.OpenMaya as om
 
 
 def _detach_edges_for_fbx(edge_names):
-    """Physically split vertices along marked edges for FBX export.
-    This is Maya's equivalent of Blender's 'sharp edge → split vertices'
-    behavior. Without this, FBX exports shared vertices and crease data
-    is lost.
+    """Physically split vertices along crease edges for FBX export.
+    Tries multiple methods since Maya 2023's API is inconsistent.
     """
+    if not edge_names:
+        return
     try:
-        cmds.polyChipOff(edge_names, dup=False, keepOldFaces=True, constructionHistory=False)
+        cmds.select(edge_names, r=True)
+        # MEL command — Maya's built-in Detach Components
+        import maya.mel
+        maya.mel.eval("DetachComponent;")
     except Exception:
         try:
-            cmds.detachComponent(edge_names)
+            cmds.polyChipOff(edge_names, dup=False, keepOldFaces=True, ch=False)
         except Exception:
-            pass  # Maya 2023 may not have these commands
+            pass
 
 
 def _save_crease_data(obj, edge_names):
