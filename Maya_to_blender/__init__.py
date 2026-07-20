@@ -37,19 +37,10 @@ def watch_trigger():
     """Check for trigger file from Maya every second."""
     if os.path.exists(WATCH_FILE):
         try:
-            with open(WATCH_FILE, 'r') as f:
-                content = f.read().strip()
             os.remove(WATCH_FILE)
 
             if os.path.exists(FBX_FILE):
-                add_subd = "subd" in content.lower()
                 bpy.ops.import_scene.fbx(filepath=FBX_FILE)
-                if add_subd:
-                    for obj in bpy.context.selected_objects:
-                        if obj.type == 'MESH':
-                            mod = obj.modifiers.new(name="Subdivision", type='SUBSURF')
-                            mod.levels = 2
-                            mod.render_levels = 3
                 bpy.ops.view3d.view_all(center=False)
                 print("[Maya Link] FBX imported from Maya.")
         except Exception as e:
