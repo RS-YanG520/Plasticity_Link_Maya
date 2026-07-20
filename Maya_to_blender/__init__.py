@@ -132,7 +132,6 @@ class MAYA_PT_LinkPanel(bpy.types.Panel):
         layout.label(text="Bridge Active", icon='LINKED')
         layout.label(text="Watching for Maya exports...")
         layout.operator("maya.send_to_maya_quick", text="Send to Maya (应用修改器)", icon='EXPORT')
-        layout.operator("maya.send_to_maya", text="Send to Maya (选项...)", icon='PREFERENCES')
 
 
 # ------------------------------------------------------------------
