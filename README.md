@@ -1,6 +1,6 @@
 # Plasticity Link Maya v1.0
 
-Maya 2023+ 的 Plasticity CAD 桥接插件。通过 WebSocket 与 Plasticity 实时通信，支持模型双向传输、重网格、UV、网格工具，以及 Maya → Rhino 折痕管线。
+Maya 2023+ 的 Plasticity CAD 桥接插件。通过 WebSocket 与 Plasticity 实时通信，支持模型双向传输、重构网格、UV、网格工具，以及 Maya → Rhino 折痕管线。
 
 ## 安装
 
@@ -18,7 +18,7 @@ from Plasticity_Link_Maya.reload import reload_plugin
 reload_plugin()
 ```
 
-会自动清除缓存、创建 Shelf 按钮、注册菜单，并打开可停靠面板。
+会自动清除缓存、注册菜单，并打开可停靠面板。
 
 ---
 
@@ -35,20 +35,21 @@ reload_plugin()
 | 仅新对象 | 刷新时只拉新创建的对象 |
 | 发送选中到 Plasticity | 将 Maya 选中的 mesh 推送到 Plasticity |
 | 创建 Sub-D | 发送 cage 网格，Plasticity 自动细分 |
-| 合并面片 | SubD 时合并共面面片 |
-| 精确插值边界 | SubD 时保持边界精确 |
+| 圆角 | SubD 边界圆滑处理 (options bit 8) |
+| 合并面片 | SubD 时合并共面面片 (bit 9) |
+| 精确插值边界 | SubD 时保持边界精确 (bit 10) |
 | Y轴朝上转Z轴朝上 | Maya Y-up → Plasticity Z-up 坐标转换 |
-| 单位缩放 | 导入时模型的缩放比例 |
+| 单位缩放 | Refresh 时对导入模型应用的缩放比例 |
 
-### 重网格
+### 重构网格
 | 功能 | 说明 |
 |---|---|
-| 密度 | 滑块 0.01~1.0，控制重网格精度 |
-| 容差 / 角度 | 曲线和曲面容差参数 |
+| 预设管理 | 保存/加载/删除重构网格参数预设 (JSON) |
+| 密度 | 滑块 0.01~1.0，控制网格精度，自动联动容差和角度 |
+| 容差 / 角度 | 曲线和弦容差参数 |
 | 面片类型 | 三角面 / 四边面 / 多边形 |
-| 高级设置 | 最小/最大宽度、边/面容差等 |
-| 重网格选中对象 | 发送 Refacet 请求到 Plasticity |
-| 实时重网格 | 参数变化时自动重网格 |
+| 高级设置 | 最小/最大宽度、边弦容差、边角度容差、面平面容差、面角度容差、仅凸多边形、匹配拓扑、相对包围盒 |
+| 重构网格选中对象 | 发送 Refacet 请求到 Plasticity |
 
 ### 实用工具
 | 功能 | 说明 |
@@ -56,11 +57,11 @@ reload_plugin()
 | 选择 Plasticity 面组 | 选中与当前选择同一面组的所有面 |
 | 选择 Plasticity 边界边 | 选中面组之间的分界边 |
 | 自动标记边界边 | 在面组分界处标记硬边 |
-| 选择相邻倒角 | 选择相邻的 Fillet 面 |
+| 选择相邻倒角 | 勾选后面组选择自动扩展到相邻面 (边相邻) |
 | 按面组着色 | 按 Plasticity 面组分配颜色 |
-| **在 Plasticity 边界添加折痕** | 标记硬边 + crease，自动保存 JSON（支持手动选边） |
-| **移除选中折痕 / 硬边** | 清除 crease 数据 |
-| **导出折痕数据 (JSON → Rhino)** | 导出世界空间边位置供 Rhino 读取 |
+| 折痕工具 — 在 Plasticity 边界添加折痕 | 标记硬边 + crease，自动保存 JSON（支持手动选边） |
+| 折痕工具 — 移除选中折痕 / 硬边 | 清除 crease 数据 |
+| 折痕工具 — 导出折痕数据 (JSON → Rhino) | 导出世界空间边位置供 Rhino 读取 |
 
 ### UV 工具
 | 功能 | 说明 |
@@ -90,7 +91,7 @@ reload_plugin()
 ### 首选项
 | 功能 | 说明 |
 |---|---|
-| 变换控制 | Plasticity 模式 / Maya 模式 |
+| 变换控制 | Plasticity 模式（对象变换由 Plasticity 控制）/ Maya 模式（对象变换由 Maya 控制） |
 
 ---
 
@@ -130,22 +131,22 @@ reload_plugin()
 
 ```
 Plasticity_Link_Maya/
-├── __init__.py          # 包标识、全局单例、禁用 .pyc
-├── main.py              # Shelf 按钮、菜单、初始化
-├── client.py            # WebSocket 客户端（二进制协议）
-├── handler.py           # Maya 场景管理（创建/更新/删除 mesh）
-├── operators.py         # 所有操作函数
-├── ui.py                # Qt 标签页 UI
-├── preferences.py       # optionVar + JSON 持久化
-├── reload.py            # 一键重载（清缓存 + 重新加载）
-├── rhino_apply_crease.py # Rhino 折痕匹配脚本
-├── libs/websockets/     # 零依赖 WebSocket 库
+├── __init__.py            # 包标识、全局单例、禁用 .pyc
+├── main.py                # 菜单、Shelf 按钮、初始化
+├── client.py              # WebSocket 客户端（二进制协议）
+├── handler.py             # Maya 场景管理（创建/更新/删除 mesh）
+├── operators.py           # 所有操作函数
+├── ui.py                  # Qt 标签页 UI
+├── preferences.py         # optionVar + JSON 持久化
+├── reload.py              # 一键重载（清缓存 + 重新加载）
+├── rhino_apply_crease.py  # Rhino 折痕匹配脚本
+├── libs/websockets/       # 零依赖 WebSocket 库
 └── README.md
 ```
 
 ## 依赖
 
 - Maya 2023+
-- PySide2（Maya 内置）
-- Plasticity CAD（WebSocket 服务器）
+- PySide2 (Maya 内置)
+- Plasticity CAD (WebSocket 服务器)
 - 无需 pip 安装任何第三方库
