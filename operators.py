@@ -1075,19 +1075,35 @@ def install_blender_bridge():
         print("[Plasticity Link] Blender not found — set path in Preferences first.")
         return
 
-    # Find Blender's addons dir from the blender.exe path
-    # blender.exe is at: .../Blender 4.2/blender.exe
-    # Addons are at:    .../Blender 4.2/4.2/scripts/addons/
-    blender_dir = os.path.dirname(blender_exe)  # folder containing blender.exe
+    # Find Blender's addons directory
+    blender_root = os.path.dirname(blender_exe)
     addon_dir = None
-    for d in os.listdir(blender_dir):
-        candidate = os.path.join(blender_dir, d, "scripts", "addons")
+
+    # Method 1: {blender_root}/X.XX/scripts/addons/ (standard layout)
+    for d in os.listdir(blender_root):
+        candidate = os.path.join(blender_root, d, "scripts", "addons")
         if os.path.isdir(candidate):
             addon_dir = candidate
             break
+
+    # Method 2: {blender_root}/scripts/addons/ (alternate layout)
     if not addon_dir:
-        print("[Plasticity Link] Could not find scripts/addons/ in Blender directory.")
-        print("[Plasticity Link] Blender dir: {}".format(blender_dir))
+        candidate = os.path.join(blender_root, "scripts", "addons")
+        if os.path.isdir(candidate):
+            addon_dir = candidate
+
+    # Method 3: %APPDATA%/Blender Foundation/Blender/X.XX/scripts/addons/
+    if not addon_dir:
+        appdata = os.environ.get("APPDATA", "")
+        import glob
+        patterns = glob.glob(os.path.join(
+            appdata, "Blender Foundation", "Blender", "*", "scripts", "addons"))
+        if patterns:
+            addon_dir = patterns[0]
+
+    if not addon_dir:
+        print("[Plasticity Link] Could not find Blender addons directory.")
+        print("[Plasticity Link] Tried: {}/*/scripts/addons/".format(blender_root))
         return
 
     # Copy the entire Maya_to_blender folder to Blender's addons
