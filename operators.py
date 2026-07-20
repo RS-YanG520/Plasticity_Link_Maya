@@ -15,24 +15,6 @@ import maya.cmds as cmds
 import maya.api.OpenMaya as om
 
 
-def _detach_edges_for_fbx(edge_names):
-    """Physically split vertices along crease edges for FBX export.
-    Tries multiple methods since Maya 2023's API is inconsistent.
-    """
-    if not edge_names:
-        return
-    try:
-        cmds.select(edge_names, r=True)
-        # MEL command — Maya's built-in Detach Components
-        import maya.mel
-        maya.mel.eval("DetachComponent;")
-    except Exception:
-        try:
-            cmds.polyChipOff(edge_names, dup=False, keepOldFaces=True, ch=False)
-        except Exception:
-            pass
-
-
 def _save_crease_data(obj, edge_names):
     """Save crease edge data as JSON for Rhino import."""
     shapes = cmds.listRelatives(obj, shapes=True, noIntermediate=True)
@@ -511,10 +493,9 @@ def add_crease_at_boundaries(crease_value=3.0):
     if edge_sel:
         cmds.polySoftEdge(edge_sel, a=0, constructionHistory=False)
         cmds.polyCrease(edge_sel, value=crease_value)
-        _detach_edges_for_fbx(edge_sel)
         obj = edge_sel[0].split(".")[0]
         _save_crease_data(obj, edge_sel)
-        print("[Plasticity Link] Marked {} edges hard + crease (split for FBX).".format(len(edge_sel)))
+        print("[Plasticity Link] Marked {} edges hard + crease .".format(len(edge_sel)))
         return
 
     # Priority 2: Auto-detect from Plasticity face groups or angle
@@ -596,9 +577,8 @@ def add_crease_at_boundaries(crease_value=3.0):
                 boundary_edges,
                 value=crease_value,
             )
-            _detach_edges_for_fbx(boundary_edges)
             _save_crease_data(obj, boundary_edges)
-            print("[Plasticity Link] Marked {} edges hard + crease (split for FBX) on {}.".format(
+            print("[Plasticity Link] Marked {} edges hard + crease  on {}.".format(
                 len(boundary_edges), obj))
         else:
             print("[Plasticity Link] 折痕: '{}' 没有找到需要标记的边。".format(obj))
