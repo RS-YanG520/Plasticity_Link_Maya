@@ -72,11 +72,11 @@ class MAYA_OT_send_to_maya(bpy.types.Operator):
             self.report({'WARNING'}, "Nothing selected")
             return {'CANCELLED'}
 
-        # Export selected as FBX
+        # Export selected as FBX (export cage mesh, don't apply modifiers)
         bpy.ops.export_scene.fbx(
             filepath=MAYA_FBX,
             use_selection=True,
-            use_mesh_modifiers=True,
+            use_mesh_modifiers=False,
         )
         # Write trigger for Maya
         with open(MAYA_TRIGGER, 'w') as f:
