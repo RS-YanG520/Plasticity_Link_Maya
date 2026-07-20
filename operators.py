@@ -1038,37 +1038,49 @@ def import_obj():
 
 
 def send_to_blender():
-    """Export selected as OBJ and try to launch Blender to import it."""
+    """Export selected as OBJ and auto-import into Blender."""
     sel = cmds.ls(sl=True)
     if not sel:
         print("[Plasticity Link] Nothing selected.")
         return
 
-    # Export to temp OBJ
     import tempfile, os, subprocess
     tmp = os.path.join(tempfile.gettempdir(), "maya_to_blender.obj")
     cmds.file(tmp, force=True, type="OBJ", exportSelected=True)
-    print("[Plasticity Link] Exported to: {}".format(tmp))
+    print("[Plasticity Link] Exported OBJ: {}".format(tmp))
 
-    # Try to launch Blender with the OBJ
+    # Find Blender
     blender_paths = [
         r"C:\Program Files\Blender Foundation\Blender 4.2\blender.exe",
         r"C:\Program Files\Blender Foundation\Blender\blender.exe",
     ]
+    blender_exe = None
     for bp in blender_paths:
         if os.path.exists(bp):
-            try:
-                subprocess.Popen([bp, "--python-expr",
-                    "import bpy; bpy.ops.wm.read_factory_settings(use_empty=True); "
-                    "bpy.ops.import_scene.obj(filepath='{}'); "
-                    "bpy.ops.view3d.view_all(center=False)".format(tmp.replace("\\", "/"))])
-                print("[Plasticity Link] Blender launched and OBJ imported.")
-                return
-            except Exception as e:
-                print("[Plasticity Link] Blender launch failed: {}".format(e))
-                break
+            blender_exe = bp
+            break
 
-    print("[Plasticity Link] Blender not found. OBJ saved at: {}".format(tmp))
+    if not blender_exe:
+        print("[Plasticity Link] Blender not found. OBJ at: {}".format(tmp))
+        return
+
+    # Write a temp Python script that Blender will run to import the OBJ
+    obj_path = tmp.replace("\\", "/")
+    py_script = os.path.join(tempfile.gettempdir(), "maya_blender_import.py")
+    with open(py_script, 'w') as f:
+        f.write("""import bpy
+bpy.ops.import_scene.obj(filepath="{}")
+for obj in bpy.context.selected_objects:
+    bpy.ops.view3d.view_all(center=False)
+print("[Blender] Imported from Maya.")
+""".format(obj_path))
+
+    try:
+        subprocess.Popen([blender_exe, "--python", py_script],
+                         creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, 'CREATE_NO_WINDOW') else 0)
+        print("[Plasticity Link] Blender launched — OBJ auto-imported.")
+    except Exception as e:
+        print("[Plasticity Link] Launch failed: {}".format(e))
 
 
 def export_obj():
