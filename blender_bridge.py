@@ -1,25 +1,38 @@
-# Plasticity Link Maya - Blender Bridge Addon
-# Paste this entire script into Blender's Scripting workspace and click Run.
-# Or install as an addon via Edit -> Preferences -> Add-ons -> Install.
-#
-# Once running, it watches for files sent from Maya and auto-imports them.
+"""
+Maya Link Bridge — Blender Addon
+
+Receives FBX models sent from Maya via a file-watch trigger.
+
+Installation:
+  Blender -> Edit -> Preferences -> Add-ons -> Install
+  Select this .py file, enable "Maya Link Bridge".
+
+Once enabled, it automatically watches for files sent from Maya.
+No configuration needed.
+"""
 
 bl_info = {
     "name": "Maya Link Bridge",
+    "author": "Plasticity Link Maya",
+    "version": (1, 0, 0),
     "blender": (4, 2, 0),
+    "location": "3D Viewport > Sidebar > Maya Link",
+    "description": "Auto-import FBX models sent from Maya via Plasticity Link plugin",
     "category": "Import-Export",
 }
 
 import bpy
 import os
-import time
 
 WATCH_FILE = os.path.join(os.environ.get("TEMP", "/tmp"), "maya_blender_trigger.txt")
 FBX_FILE = os.path.join(os.environ.get("TEMP", "/tmp"), "maya_to_blender.fbx")
 
 
+# ------------------------------------------------------------------
+# File watch timer
+# ------------------------------------------------------------------
 def watch_trigger():
-    """Timer callback: check for trigger file from Maya."""
+    """Check for trigger file from Maya every second."""
     if os.path.exists(WATCH_FILE):
         try:
             with open(WATCH_FILE, 'r') as f:
@@ -27,7 +40,6 @@ def watch_trigger():
             os.remove(WATCH_FILE)
 
             if os.path.exists(FBX_FILE):
-                # Check if add SubSurf
                 add_subd = "subd" in content.lower()
                 bpy.ops.import_scene.fbx(filepath=FBX_FILE)
                 if add_subd:
@@ -37,21 +49,44 @@ def watch_trigger():
                             mod.levels = 2
                             mod.render_levels = 3
                 bpy.ops.view3d.view_all(center=False)
-                print("[Maya Link] Imported FBX from Maya.")
+                print("[Maya Link] FBX imported from Maya.")
         except Exception as e:
             print("[Maya Link] Error: {}".format(e))
-    return 1.0  # Check again in 1 second
+    return 1.0
 
 
+# ------------------------------------------------------------------
+# UI Panel (optional — shows bridge status in Blender)
+# ------------------------------------------------------------------
+class MAYA_PT_LinkPanel(bpy.types.Panel):
+    bl_label = "Maya Link"
+    bl_idname = "MAYA_PT_link_panel"
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = "Maya Link"
+
+    def draw(self, context):
+        layout = self.layout
+        layout.label(text="Bridge Active", icon='LINKED')
+        layout.label(text="Watching for Maya exports...")
+        layout.label(text="Temp: {}".format(FBX_FILE))
+
+
+# ------------------------------------------------------------------
+# Register / Unregister
+# ------------------------------------------------------------------
 def register():
     if not bpy.app.timers.is_registered(watch_trigger):
         bpy.app.timers.register(watch_trigger, persistent=True)
-    print("[Maya Link] Bridge active — watching for Maya exports...")
+    bpy.utils.register_class(MAYA_PT_LinkPanel)
+    print("[Maya Link] Bridge active — waiting for Maya...")
 
 
 def unregister():
     if bpy.app.timers.is_registered(watch_trigger):
         bpy.app.timers.unregister(watch_trigger)
+    bpy.utils.unregister_class(MAYA_PT_LinkPanel)
+    print("[Maya Link] Bridge stopped.")
 
 
 if __name__ == "__main__":
