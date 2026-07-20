@@ -1037,6 +1037,40 @@ def import_obj():
     print("[Plasticity Link] Imported: {}".format(obj_file[0]))
 
 
+def send_to_blender():
+    """Export selected as OBJ and try to launch Blender to import it."""
+    sel = cmds.ls(sl=True)
+    if not sel:
+        print("[Plasticity Link] Nothing selected.")
+        return
+
+    # Export to temp OBJ
+    import tempfile, os, subprocess
+    tmp = os.path.join(tempfile.gettempdir(), "maya_to_blender.obj")
+    cmds.file(tmp, force=True, type="OBJ", exportSelected=True)
+    print("[Plasticity Link] Exported to: {}".format(tmp))
+
+    # Try to launch Blender with the OBJ
+    blender_paths = [
+        r"C:\Program Files\Blender Foundation\Blender 4.2\blender.exe",
+        r"C:\Program Files\Blender Foundation\Blender\blender.exe",
+    ]
+    for bp in blender_paths:
+        if os.path.exists(bp):
+            try:
+                subprocess.Popen([bp, "--python-expr",
+                    "import bpy; bpy.ops.wm.read_factory_settings(use_empty=True); "
+                    "bpy.ops.import_scene.obj(filepath='{}'); "
+                    "bpy.ops.view3d.view_all(center=False)".format(tmp.replace("\\", "/"))])
+                print("[Plasticity Link] Blender launched and OBJ imported.")
+                return
+            except Exception as e:
+                print("[Plasticity Link] Blender launch failed: {}".format(e))
+                break
+
+    print("[Plasticity Link] Blender not found. OBJ saved at: {}".format(tmp))
+
+
 def export_obj():
     """Export selected objects to OBJ."""
     sel = cmds.ls(sl=True)
