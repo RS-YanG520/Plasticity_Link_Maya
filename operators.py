@@ -1100,21 +1100,23 @@ def install_blender_bridge():
         print("[Plasticity Link] Could not find Blender addons directory.")
         return
 
-    # Copy the bridge script from Maya_to_blender subdirectory
-    src = os.path.join(os.path.dirname(__file__), "Maya_to_blender", "blender_bridge.py")
-    dst = os.path.join(addon_dir, "maya_link_bridge.py")
-    shutil.copy2(src, dst)
-    print("[Plasticity Link] Copied bridge to: {}".format(dst))
+    # Copy the entire Maya_to_blender folder to Blender's addons
+    src_dir = os.path.join(os.path.dirname(__file__), "Maya_to_blender")
+    dst_dir = os.path.join(addon_dir, "Maya_to_blender")
+    if os.path.exists(dst_dir):
+        shutil.rmtree(dst_dir)
+    shutil.copytree(src_dir, dst_dir)
+    print("[Plasticity Link] Installed Maya_to_blender to: {}".format(dst_dir))
 
-    # Enable the addon via Blender command line
+    # Enable via background Blender (no window)
     try:
-        subprocess.Popen([blender_exe, "--python-expr",
-            "import bpy; "
-            "bpy.ops.preferences.addon_enable(module='maya_link_bridge'); "
-            "bpy.ops.wm.save_userpref()"])
-        print("[Plasticity Link] Bridge addon enabled in Blender.")
+        subprocess.Popen([blender_exe, "--background", "--python-expr",
+            "import bpy; bpy.ops.preferences.addon_enable(module='Maya_to_blender'); "
+            "bpy.ops.wm.save_userpref()"],
+            creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, 'CREATE_NO_WINDOW') else 0)
+        print("[Plasticity Link] Addon auto-enabled in Blender (background).")
     except Exception as e:
-        print("[Plasticity Link] Auto-enable failed: {} — enable manually in Blender.".format(e))
+        print("[Plasticity Link] Enable manually: Blender -> Preferences -> Add-ons -> Maya Link Bridge")
 
 
 def open_blender():

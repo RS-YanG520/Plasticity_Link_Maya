@@ -12,7 +12,7 @@ No configuration needed.
 """
 
 bl_info = {
-    "name": "Maya Link Bridge",
+    "name": "Maya_to_blender Bridge",
     "author": "Plasticity Link Maya",
     "version": (1, 0, 0),
     "blender": (4, 2, 0),
