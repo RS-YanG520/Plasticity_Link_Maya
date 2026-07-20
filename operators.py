@@ -1057,6 +1057,66 @@ def send_to_blender(add_subd=False):
     print("[Plasticity Link] Trigger sent to Blender — import in progress.")
 
 
+def install_blender_bridge():
+    """Copy blender_bridge.py to Blender's addons directory and enable it."""
+    import os, shutil, subprocess
+    from . import preferences
+
+    saved = preferences.settings.get("blender_path", "")
+    blender_exe = saved if (saved and os.path.exists(saved)) else None
+
+    if not blender_exe:
+        for bp in [r"C:\Program Files\Blender Foundation\Blender 4.2\blender.exe",
+                   r"C:\Program Files\Blender Foundation\Blender\blender.exe"]:
+            if os.path.exists(bp):
+                blender_exe = bp
+                break
+    if not blender_exe:
+        print("[Plasticity Link] Blender not found — set path in Preferences first.")
+        return
+
+    # Find Blender's user addons directory
+    blender_dir = os.path.dirname(blender_exe)
+    # Try user addons: %APPDATA%/Blender Foundation/Blender/{version}/scripts/addons/
+    import glob
+    appdata = os.environ.get("APPDATA", "")
+    addon_dir = None
+    # Find version from folder name
+    for pattern in [os.path.join(appdata, "Blender Foundation", "Blender", "*", "scripts", "addons"),
+                    os.path.join(blender_dir, "..", "scripts", "addons")]:
+        matches = glob.glob(pattern)
+        if matches:
+            addon_dir = matches[0] if os.path.isdir(matches[0]) else matches[0]
+            break
+    if not addon_dir:
+        # Fallback: look inside blender_dir for versioned scripts folder
+        parent = os.path.dirname(blender_dir)
+        for d in os.listdir(parent):
+            scripts = os.path.join(parent, d, "scripts", "addons")
+            if os.path.isdir(scripts):
+                addon_dir = scripts
+                break
+    if not addon_dir:
+        print("[Plasticity Link] Could not find Blender addons directory.")
+        return
+
+    # Copy the bridge script
+    src = os.path.join(os.path.dirname(__file__), "blender_bridge.py")
+    dst = os.path.join(addon_dir, "maya_link_bridge.py")
+    shutil.copy2(src, dst)
+    print("[Plasticity Link] Copied bridge to: {}".format(dst))
+
+    # Enable the addon via Blender command line
+    try:
+        subprocess.Popen([blender_exe, "--python-expr",
+            "import bpy; "
+            "bpy.ops.preferences.addon_enable(module='maya_link_bridge'); "
+            "bpy.ops.wm.save_userpref()"])
+        print("[Plasticity Link] Bridge addon enabled in Blender.")
+    except Exception as e:
+        print("[Plasticity Link] Auto-enable failed: {} — enable manually in Blender.".format(e))
+
+
 def open_blender():
     """Launch Blender application."""
     import os, subprocess

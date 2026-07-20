@@ -1024,6 +1024,10 @@ class PreferencesTab(QtWidgets.QWidget):
         blender_row.addWidget(btn_browse)
         general_grid.addLayout(blender_row, 1, 1)
 
+        self._install_bridge_btn = QtWidgets.QPushButton("安装 Blender 桥接插件")
+        self._install_bridge_btn.clicked.connect(self._on_install_bridge)
+        general_grid.addWidget(self._install_bridge_btn, 2, 0, 1, 2)
+
         general.addLayout(general_grid)
         layout.addWidget(general)
         layout.addStretch()
@@ -1043,6 +1047,10 @@ class PreferencesTab(QtWidgets.QWidget):
             dialogStyle=2, fileMode=1, caption="Select blender.exe")
         if path:
             self._blender_path.setText(path[0])
+
+    def _on_install_bridge(self):
+        from . import operators
+        operators.install_blender_bridge()
 
 
 # ------------------------------------------------------------------
