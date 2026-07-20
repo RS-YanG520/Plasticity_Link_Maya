@@ -64,25 +64,56 @@ class MAYA_OT_send_to_maya(bpy.types.Operator):
     bl_idname = "maya.send_to_maya"
     bl_label = "Send to Maya"
     bl_description = "Export selected objects as FBX and send to Maya"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    apply_modifiers: bpy.props.BoolProperty(
+        name="Apply Modifiers",
+        description="Bake SubSurf into the exported mesh",
+        default=True,
+    )
 
     def execute(self, context):
-        # Save selection
         sel = bpy.context.selected_objects
         if not sel:
             self.report({'WARNING'}, "Nothing selected")
             return {'CANCELLED'}
 
-        # Export selected as FBX (export cage mesh, don't apply modifiers)
         bpy.ops.export_scene.fbx(
             filepath=MAYA_FBX,
             use_selection=True,
-            use_mesh_modifiers=False,
+            use_mesh_modifiers=self.apply_modifiers,
         )
-        # Write trigger for Maya
         with open(MAYA_TRIGGER, 'w') as f:
             f.write("import")
         self.report({'INFO'}, "Sent {} object(s) to Maya".format(len(sel)))
-        print("[Maya Link] Sent to Maya: {} object(s)".format(len(sel)))
+        print("[Maya Link] Sent to Maya: {} object(s){}".format(
+            len(sel), " (modifiers applied)" if self.apply_modifiers else ""))
+        return {'FINISHED'}
+
+    def invoke(self, context, event):
+        return context.window_manager.invoke_props_dialog(self)
+
+
+class MAYA_OT_send_to_maya_quick(bpy.types.Operator):
+    """Quick send without dialog — uses last used settings."""
+    bl_idname = "maya.send_to_maya_quick"
+    bl_label = "Send to Maya (Quick)"
+    bl_description = "Send without dialog, applying modifiers"
+
+    def execute(self, context):
+        sel = bpy.context.selected_objects
+        if not sel:
+            self.report({'WARNING'}, "Nothing selected")
+            return {'CANCELLED'}
+
+        bpy.ops.export_scene.fbx(
+            filepath=MAYA_FBX,
+            use_selection=True,
+            use_mesh_modifiers=True,
+        )
+        with open(MAYA_TRIGGER, 'w') as f:
+            f.write("import")
+        self.report({'INFO'}, "Sent {} object(s) to Maya".format(len(sel)))
         return {'FINISHED'}
 
 
@@ -100,7 +131,8 @@ class MAYA_PT_LinkPanel(bpy.types.Panel):
         layout = self.layout
         layout.label(text="Bridge Active", icon='LINKED')
         layout.label(text="Watching for Maya exports...")
-        layout.operator("maya.send_to_maya", text="Send to Maya", icon='EXPORT')
+        layout.operator("maya.send_to_maya_quick", text="Send to Maya (应用修改器)", icon='EXPORT')
+        layout.operator("maya.send_to_maya", text="Send to Maya (选项...)", icon='PREFERENCES')
 
 
 # ------------------------------------------------------------------
@@ -111,6 +143,7 @@ def register():
         bpy.app.timers.register(watch_trigger, persistent=True)
     bpy.utils.register_class(MAYA_PT_LinkPanel)
     bpy.utils.register_class(MAYA_OT_send_to_maya)
+    bpy.utils.register_class(MAYA_OT_send_to_maya_quick)
     print("[Maya Link] Bridge active — waiting for Maya...")
 
 
@@ -119,6 +152,7 @@ def unregister():
         bpy.app.timers.unregister(watch_trigger)
     bpy.utils.unregister_class(MAYA_PT_LinkPanel)
     bpy.utils.unregister_class(MAYA_OT_send_to_maya)
+    bpy.utils.unregister_class(MAYA_OT_send_to_maya_quick)
     print("[Maya Link] Bridge stopped.")
 
 
