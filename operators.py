@@ -1044,11 +1044,11 @@ def send_to_blender():
         print("[Plasticity Link] Nothing selected.")
         return
 
-    import tempfile, os, subprocess
+    import tempfile, os, subprocess, maya.mel
     tmp = os.path.join(tempfile.gettempdir(), "maya_to_blender.fbx")
     if not cmds.pluginInfo("fbxmaya", q=True, loaded=True):
         cmds.loadPlugin("fbxmaya")
-    cmds.file(tmp, force=True, type="FBX", exportSelected=True)
+    maya.mel.eval('FBXExport -f "{}" -s'.format(tmp.replace("\\", "/")))
     print("[Plasticity Link] Exported FBX: {}".format(tmp))
 
     blender_paths = [
