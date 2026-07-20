@@ -1071,8 +1071,13 @@ def send_to_blender():
         f.write("""import bpy
 bpy.ops.import_scene.fbx(filepath="{}")
 for obj in bpy.context.selected_objects:
-    bpy.ops.view3d.view_all(center=False)
-print("[Blender] Imported FBX from Maya.")
+    if obj.type == 'MESH':
+        mod = obj.modifiers.new(name="Subdivision", type='SUBSURF')
+        mod.levels = 2
+        mod.render_levels = 3
+        mod.subdivision_type = 'CATMULL_CLARK'
+bpy.ops.view3d.view_all(center=False)
+print("[Blender] Imported FBX from Maya with SubSurf modifier.")
 """.format(fbx_path))
 
     try:
