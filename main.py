@@ -22,6 +22,39 @@ from shiboken2 import wrapInstance
 
 
 PLUGIN_NAME = "Plasticity Link Maya"
+_BLENDER_JOB = None
+
+
+def _blender_watch_tick():
+    """Check for trigger file from Blender bridge addon."""
+    import os, tempfile
+    trigger = os.path.join(tempfile.gettempdir(), "blender_maya_trigger.txt")
+    fbx_path = os.path.join(tempfile.gettempdir(), "blender_to_maya.fbx")
+    try:
+        if os.path.exists(trigger):
+            os.remove(trigger)
+            if os.path.exists(fbx_path):
+                import maya.cmds as cmds
+                if not cmds.pluginInfo("fbxmaya", q=True, loaded=True):
+                    cmds.loadPlugin("fbxmaya")
+                cmds.file(fbx_path, i=True, type="FBX", ignoreVersion=True,
+                          mergeNamespacesOnClash=False)
+                print("[Plasticity Link] Auto-imported FBX from Blender.")
+    except Exception:
+        pass
+
+
+def _start_blender_watcher():
+    """Start an idleEvent scriptJob to watch for Blender exports."""
+    global _BLENDER_JOB
+    try:
+        import maya.cmds as cmds
+        if _BLENDER_JOB is not None:
+            cmds.scriptJob(kill=_BLENDER_JOB, force=True)
+        _BLENDER_JOB = cmds.scriptJob(
+            idleEvent=_blender_watch_tick, killWithScene=False)
+    except Exception:
+        pass
 PLUGIN_VERSION = "1.0.0"
 SHELF_LABEL = "Plasticity"
 MENU_NAME = "plasticity_link_menu"
@@ -184,6 +217,9 @@ def initialize():
     pkg.scene_handler = scene_handler
     pkg.plasticity_client = plasticity_client
     pkg._ui_instance = None
+
+    # Start Blender bridge watcher (non-critical)
+    _start_blender_watcher()
 
     # Non-critical: shelf button and menu are nice-to-have
     try:

@@ -26,6 +26,8 @@ import os
 
 WATCH_FILE = os.path.join(os.environ.get("TEMP", "/tmp"), "maya_blender_trigger.txt")
 FBX_FILE = os.path.join(os.environ.get("TEMP", "/tmp"), "maya_to_blender.fbx")
+MAYA_TRIGGER = os.path.join(os.environ.get("TEMP", "/tmp"), "blender_maya_trigger.txt")
+MAYA_FBX = os.path.join(os.environ.get("TEMP", "/tmp"), "blender_to_maya.fbx")
 
 
 # ------------------------------------------------------------------
@@ -56,7 +58,36 @@ def watch_trigger():
 
 
 # ------------------------------------------------------------------
-# UI Panel (optional — shows bridge status in Blender)
+# Operator: Send to Maya
+# ------------------------------------------------------------------
+class MAYA_OT_send_to_maya(bpy.types.Operator):
+    bl_idname = "maya.send_to_maya"
+    bl_label = "Send to Maya"
+    bl_description = "Export selected objects as FBX and send to Maya"
+
+    def execute(self, context):
+        # Save selection
+        sel = bpy.context.selected_objects
+        if not sel:
+            self.report({'WARNING'}, "Nothing selected")
+            return {'CANCELLED'}
+
+        # Export selected as FBX
+        bpy.ops.export_scene.fbx(
+            filepath=MAYA_FBX,
+            use_selection=True,
+            use_mesh_modifiers=True,
+        )
+        # Write trigger for Maya
+        with open(MAYA_TRIGGER, 'w') as f:
+            f.write("import")
+        self.report({'INFO'}, "Sent {} object(s) to Maya".format(len(sel)))
+        print("[Maya Link] Sent to Maya: {} object(s)".format(len(sel)))
+        return {'FINISHED'}
+
+
+# ------------------------------------------------------------------
+# UI Panel
 # ------------------------------------------------------------------
 class MAYA_PT_LinkPanel(bpy.types.Panel):
     bl_label = "Maya Link"
@@ -69,7 +100,7 @@ class MAYA_PT_LinkPanel(bpy.types.Panel):
         layout = self.layout
         layout.label(text="Bridge Active", icon='LINKED')
         layout.label(text="Watching for Maya exports...")
-        layout.label(text="Temp: {}".format(FBX_FILE))
+        layout.operator("maya.send_to_maya", text="Send to Maya", icon='EXPORT')
 
 
 # ------------------------------------------------------------------
@@ -79,6 +110,7 @@ def register():
     if not bpy.app.timers.is_registered(watch_trigger):
         bpy.app.timers.register(watch_trigger, persistent=True)
     bpy.utils.register_class(MAYA_PT_LinkPanel)
+    bpy.utils.register_class(MAYA_OT_send_to_maya)
     print("[Maya Link] Bridge active — waiting for Maya...")
 
 
@@ -86,6 +118,7 @@ def unregister():
     if bpy.app.timers.is_registered(watch_trigger):
         bpy.app.timers.unregister(watch_trigger)
     bpy.utils.unregister_class(MAYA_PT_LinkPanel)
+    bpy.utils.unregister_class(MAYA_OT_send_to_maya)
     print("[Maya Link] Bridge stopped.")
 
 
