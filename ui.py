@@ -1009,6 +1009,21 @@ class PreferencesTab(QtWidgets.QWidget):
         self._transform_mode.currentTextChanged.connect(self._on_transform_mode)
         general_grid.addWidget(self._transform_mode, 0, 1)
 
+        general_grid.addWidget(QtWidgets.QLabel("Blender 路径:"), 1, 0)
+        blender_row = QtWidgets.QHBoxLayout()
+        self._blender_path = QtWidgets.QLineEdit()
+        self._blender_path.setPlaceholderText("C:/Program Files/.../blender.exe")
+        from . import preferences
+        saved = preferences.settings.get("blender_path", "")
+        if saved:
+            self._blender_path.setText(saved)
+        self._blender_path.textChanged.connect(self._on_blender_path)
+        blender_row.addWidget(self._blender_path)
+        btn_browse = QtWidgets.QPushButton("浏览")
+        btn_browse.clicked.connect(self._on_browse_blender)
+        blender_row.addWidget(btn_browse)
+        general_grid.addLayout(blender_row, 1, 1)
+
         general.addLayout(general_grid)
         layout.addWidget(general)
         layout.addStretch()
@@ -1016,6 +1031,18 @@ class PreferencesTab(QtWidgets.QWidget):
     def _on_transform_mode(self, mode):
         from . import handler
         handler.set_transform_mode(mode)
+
+    def _on_blender_path(self, text):
+        from . import preferences
+        preferences.settings.set("blender_path", text)
+
+    def _on_browse_blender(self):
+        import maya.cmds as cmds
+        path = cmds.fileDialog2(
+            fileFilter="blender.exe;;All Files (*.*)",
+            dialogStyle=2, fileMode=1, caption="Select blender.exe")
+        if path:
+            self._blender_path.setText(path[0])
 
 
 # ------------------------------------------------------------------

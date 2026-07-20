@@ -1060,16 +1060,20 @@ def send_to_blender(add_subd=False):
 def open_blender():
     """Launch Blender application."""
     import os, subprocess
-    blender_paths = [
-        r"C:\Program Files\Blender Foundation\Blender 4.2\blender.exe",
-        r"C:\Program Files\Blender Foundation\Blender\blender.exe",
-    ]
-    for bp in blender_paths:
+    from . import preferences
+    saved = preferences.settings.get("blender_path", "")
+    if saved and os.path.exists(saved):
+        subprocess.Popen([saved])
+        print("[Plasticity Link] Blender launched.")
+        return
+    # Fallbacks
+    for bp in [r"C:\Program Files\Blender Foundation\Blender 4.2\blender.exe",
+               r"C:\Program Files\Blender Foundation\Blender\blender.exe"]:
         if os.path.exists(bp):
             subprocess.Popen([bp])
             print("[Plasticity Link] Blender launched.")
             return
-    print("[Plasticity Link] Blender not found.")
+    print("[Plasticity Link] Blender not found — set path in Preferences.")
 
 def export_obj():
     """Export selected objects to OBJ."""
